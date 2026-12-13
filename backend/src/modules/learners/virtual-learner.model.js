@@ -60,7 +60,7 @@ const virtualLearnerSchema = new mongoose.Schema(
   }
 );
 
-virtualLearnerSchema.index({ isActive: 1 });
+virtualLearnerSchema.index({ isActive: 1, name: 1 });
 
 export const VirtualLearnerModel =
   mongoose.models.VirtualLearner || mongoose.model('VirtualLearner', virtualLearnerSchema);

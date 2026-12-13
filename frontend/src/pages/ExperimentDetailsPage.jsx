@@ -138,6 +138,21 @@ export function ExperimentDetailsPage() {
 
         {experiment ? (
           <div className="flex flex-wrap items-center gap-2">
+            {experiment.latestCompletedRunId ? (
+              <Link
+                to={`/runs/${experiment.latestCompletedRunId}/results`}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#114a30] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0d3a25]"
+              >
+                <span>{t.reports.viewReportAction}</span>
+              </Link>
+            ) : experiment.latestRunId ? (
+              <Link
+                to={`/runs/${experiment.latestRunId}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#0d5c57] bg-white px-3.5 py-2 text-sm font-semibold text-[#0d5c57] hover:bg-[#e6f2f0]"
+              >
+                <span>{t.reports.viewStatusAction}</span>
+              </Link>
+            ) : null}
             <Link
               to={`/experiments/${id}/explanations`}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d5c57] px-4 py-2 text-sm font-semibold text-white hover:bg-[#094642]"
@@ -324,12 +339,20 @@ export function ExperimentDetailsPage() {
                       )
                     : t.experiments.details.learnersEmpty}
                 </p>
-                <Link
-                  to={`/experiments/${id}/learners`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9c4b8] bg-[#f6f5f0] px-3.5 py-2 text-xs font-semibold text-[#142326] hover:bg-[#eeece4]"
-                >
-                  <span>{t.experiments.details.selectLearners}</span>
-                </Link>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    to={`/experiments/${id}/learners`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9c4b8] bg-[#f6f5f0] px-3.5 py-2 text-xs font-semibold text-[#142326] hover:bg-[#eeece4]"
+                  >
+                    <span>{t.experiments.details.selectLearners}</span>
+                  </Link>
+                  <Link
+                    to={`/experiments/${id}/review`}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d5c57] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#094642]"
+                  >
+                    <span>{t.experiments.details.reviewExperiment}</span>
+                  </Link>
+                </div>
               </div>
             </section>
           </div>

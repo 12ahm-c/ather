@@ -5,15 +5,24 @@ import { createAuthRouter } from '../modules/auth/auth.routes.js';
 import { createUsersRouter } from '../modules/users/users.routes.js';
 import { createExperimentsRouter } from '../modules/experiments/experiments.routes.js';
 import { createExplanationsRouter } from '../modules/explanations/explanations.routes.js';
+import { createLearnersRouter } from '../modules/learners/learners.routes.js';
+import { createRunsRouter } from '../modules/runs/runs.routes.js';
+import { createReportsRouter } from '../modules/reports/reports.routes.js';
+import { createAiRouter } from '../modules/recommendations/recommendations.routes.js';
 
 export function createApiRouter({
   authController,
   usersController,
   experimentsController,
   explanationsController,
+  learnersController,
+  runsController,
+  reportsController,
+  recommendationsController,
   authenticate,
   authRateLimiter,
   recoveryRateLimiter,
+  aiRateLimiter,
   paginationConfig,
 }) {
   const router = Router();
@@ -52,6 +61,7 @@ export function createApiRouter({
     createExperimentsRouter({
       experimentsController,
       explanationsController,
+      runsController,
       authenticate,
       paginationConfig,
     })
@@ -62,6 +72,41 @@ export function createApiRouter({
     createExplanationsRouter({
       explanationsController,
       authenticate,
+    })
+  );
+
+  router.use(
+    '/learners',
+    createLearnersRouter({
+      learnersController,
+      authenticate,
+      paginationConfig,
+    })
+  );
+
+  router.use(
+    '/runs',
+    createRunsRouter({
+      runsController,
+      reportsController,
+      authenticate,
+    })
+  );
+
+  router.use(
+    '/reports',
+    createReportsRouter({
+      reportsController,
+      authenticate,
+    })
+  );
+
+  router.use(
+    '/ai',
+    createAiRouter({
+      recommendationsController,
+      authenticate,
+      aiRateLimiter,
     })
   );
 

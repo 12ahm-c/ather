@@ -42,16 +42,22 @@ const STATUS_META = {
   },
 };
 
+const ACTIVE_SPIN_STATUSES = new Set(['Initializing', 'Simulating', 'Assessing', 'Analyzing']);
+
 export function StatusBadge({ status }) {
   const { t } = useLocale();
   const meta = STATUS_META[status] ?? STATUS_META.Draft;
   const Icon = meta.Icon;
+  const shouldSpin = ACTIVE_SPIN_STATUSES.has(status);
 
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${meta.classes}`}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <Icon
+        className={`h-3.5 w-3.5 shrink-0 ${shouldSpin ? 'motion-safe:animate-spin' : ''}`}
+        aria-hidden="true"
+      />
       <span>{t.statuses[status] ?? status}</span>
     </span>
   );

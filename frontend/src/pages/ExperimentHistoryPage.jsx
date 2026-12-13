@@ -341,6 +341,21 @@ export function ExperimentHistoryPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {exp.latestCompletedRunId ? (
+                        <Link
+                          to={`/runs/${exp.latestCompletedRunId}/results`}
+                          className="rounded-lg bg-[#0d5c57] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#094642]"
+                        >
+                          {t.reports.viewReportAction}
+                        </Link>
+                      ) : exp.latestRunId ? (
+                        <Link
+                          to={`/runs/${exp.latestRunId}`}
+                          className="rounded-lg border border-[#0d5c57] bg-white px-3 py-1.5 text-xs font-semibold text-[#0d5c57] hover:bg-[#e6f2f0]"
+                        >
+                          {t.reports.viewStatusAction}
+                        </Link>
+                      ) : null}
                       <Link
                         to={`/experiments/${exp.id}`}
                         className="rounded-lg border border-[#c9c4b8] bg-white px-3 py-1.5 text-xs font-semibold text-[#142326] hover:bg-[#f6f5f0]"

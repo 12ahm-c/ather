@@ -10,10 +10,12 @@ import {
   createExplanationSchema,
   createListExplanationsQuerySchema,
 } from '../explanations/explanations.validation.js';
+import { emptyRunStartBodySchema } from '../runs/runs.validation.js';
 
 export function createExperimentsRouter({
   experimentsController,
   explanationsController,
+  runsController,
   authenticate,
   paginationConfig,
 }) {
@@ -76,6 +78,14 @@ export function createExperimentsRouter({
     authenticate,
     validateRequest({ params: experimentIdParamSchema, query: listExplanationsQuerySchema }),
     explanationsController.listByExperiment
+  );
+
+  // Nested run creation route per docs/api-contract.md §7.1
+  router.post(
+    '/:experimentId/runs',
+    authenticate,
+    validateRequest({ params: experimentIdParamSchema, body: emptyRunStartBodySchema }),
+    runsController.startRun
   );
 
   return router;

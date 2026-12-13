@@ -176,7 +176,9 @@ The profile DTO exposes the characteristics specified in `cahier_charge.md`. It 
   "explanationCount": 0,
   "createdAt": "2026-12-13T12:00:00.000Z",
   "updatedAt": "2026-12-13T12:00:00.000Z",
-  "lastRunAt": null
+  "lastRunAt": null,
+  "latestRunId": null,
+  "latestCompletedRunId": null
 }
 ```
 

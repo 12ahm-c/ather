@@ -9,6 +9,14 @@ export function notFoundHandler(_req, res) {
   });
 }
 
+const DATABASE_UNAVAILABLE_ERROR_NAMES = new Set([
+  'MongoNetworkError',
+  'MongoServerSelectionError',
+  'MongoNotConnectedError',
+  'MongooseServerSelectionError',
+  'MongoTimeoutError',
+]);
+
 export function errorHandler(logger) {
   return (err, req, res, _next) => {
     // Handle malformed JSON bodies from express.json()
@@ -17,6 +25,20 @@ export function errorHandler(logger) {
         status: 400,
         code: ErrorCodes.VALIDATION_ERROR,
         message: 'Malformed JSON request body.',
+      });
+    }
+
+    // Handle database connectivity/outage errors safely as 503 Service Unavailable (docs/api-contract.md §1.4)
+    if (DATABASE_UNAVAILABLE_ERROR_NAMES.has(err?.name)) {
+      logger?.error('db.unavailable_error', {
+        requestId: req.requestId,
+        errorName: err.name,
+        userId: req.user?.id ?? null,
+      });
+      return sendError(res, {
+        status: 503,
+        code: ErrorCodes.INTERNAL,
+        message: 'Required database dependency is temporarily unavailable. Please try again later.',
       });
     }
 

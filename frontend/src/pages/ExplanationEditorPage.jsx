@@ -2,13 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   Copy,
   FilePlus2,
   RefreshCw,
   Save,
+  Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { aiApi } from '../api/ai.api.js';
 import { experimentsApi } from '../api/experiments.api.js';
 import { explanationsApi } from '../api/explanations.api.js';
 import { ApiError, mapApiErrorMessage } from '../api/client.js';
@@ -59,6 +63,8 @@ export function ExplanationEditorPage() {
   // selectedId === 'new' means creating a new unsaved explanation
   const [selectedId, setSelectedId] = useState('new');
   const [draft, setDraft] = useState(() => emptyDraft(0));
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiProposal, setAiProposal] = useState(null); // { mode: 'suggest' | 'improve', proposal }
   const [isDirty, setIsDirty] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState({});
@@ -244,6 +250,64 @@ export function ExplanationEditorPage() {
     }
   }
 
+  async function handleSuggestAlternative() {
+    if (!experiment || aiLoading || isExperimentRunning) return;
+    setAiLoading(true);
+    setFeedback(null);
+    try {
+      const proposal = await aiApi.suggestExplanation({
+        experimentId: id,
+        learningObjectives: experiment.learningObjectives ?? [],
+      });
+      setAiProposal({ mode: 'suggest', proposal });
+    } catch (error) {
+      setFeedback({ variant: 'error', text: mapApiErrorMessage(error, t) });
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  async function handleProposeImprovement() {
+    if (!activeExplanation || aiLoading || isExperimentRunning) return;
+    setAiLoading(true);
+    setFeedback(null);
+    try {
+      const proposal = await aiApi.improveExplanation({
+        explanationId: activeExplanation.id,
+      });
+      setAiProposal({ mode: 'improve', proposal });
+    } catch (error) {
+      setFeedback({ variant: 'error', text: mapApiErrorMessage(error, t) });
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  function handleApproveProposalIntoEditor() {
+    if (!aiProposal) return;
+    if (aiProposal.mode === 'suggest') {
+      setSelectedId('new');
+      setDraft({
+        title: aiProposal.proposal.title ?? '',
+        content: aiProposal.proposal.content ?? '',
+        examples: [...(aiProposal.proposal.examples ?? [])],
+        analogies: [...(aiProposal.proposal.analogies ?? [])],
+        teachingMethod: '',
+        sequence: explanations.length,
+      });
+    } else {
+      setDraft((prev) => ({
+        ...prev,
+        title: aiProposal.proposal.title ?? prev.title,
+        content: aiProposal.proposal.content ?? prev.content,
+        examples: [...(aiProposal.proposal.examples ?? [])],
+        analogies: [...(aiProposal.proposal.analogies ?? [])],
+      }));
+    }
+    setIsDirty(true);
+    setAiProposal(null);
+  }
+
   async function handleDeleteConfirm() {
     if (!activeExplanation || deleting) return;
     setDeleting(true);
@@ -299,16 +363,89 @@ export function ExplanationEditorPage() {
           )}
         </div>
 
-        <button
-          type="button"
-          disabled={isExperimentRunning}
-          onClick={() => requestSelection('new')}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0d5c57] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#094642] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-          <span>{t.explanations.addNew}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isExperimentRunning || aiLoading || !experiment}
+            onClick={handleSuggestAlternative}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#0d5c57] bg-white px-3.5 py-2.5 text-sm font-medium text-[#0d5c57] hover:bg-[#e6f2f0] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <span>
+              {aiLoading
+                ? t.reports.recommendations.suggestingAlternative
+                : t.reports.recommendations.suggestAlternative}
+            </span>
+          </button>
+          {activeExplanation ? (
+            <button
+              type="button"
+              disabled={isExperimentRunning || aiLoading}
+              onClick={handleProposeImprovement}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#c9c4b8] bg-white px-3.5 py-2.5 text-sm font-medium text-[#142326] hover:bg-[#f6f5f0] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Sparkles className="h-4 w-4 text-[#0d5c57]" aria-hidden="true" />
+              <span>{t.reports.recommendations.requestProposal}</span>
+            </button>
+          ) : null}
+          <Link
+            to={`/experiments/${id}/learners`}
+            className="inline-flex items-center justify-center rounded-lg border border-[#c9c4b8] bg-white px-3.5 py-2.5 text-sm font-medium text-[#142326] hover:bg-[#f6f5f0]"
+          >
+            {t.experiments.details.selectLearners}
+          </Link>
+          <button
+            type="button"
+            disabled={isExperimentRunning}
+            onClick={() => requestSelection('new')}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0d5c57] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#094642] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+            <span>{t.explanations.addNew}</span>
+          </button>
+        </div>
       </div>
+
+      {aiProposal ? (
+        <section
+          aria-label={t.reports.recommendations.proposalPreviewTitle}
+          className="space-y-3 rounded-2xl border-2 border-[#0d5c57] bg-[#f4faf9] p-5"
+        >
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-[#0b4743]">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <span>{t.reports.recommendations.proposalPreviewTitle}</span>
+          </h2>
+          <p className="text-xs text-[#315452]">{t.reports.recommendations.proposalNotice}</p>
+          <div className="space-y-2 rounded-xl border border-[#d4e4e2] bg-white p-4">
+            <p className="text-sm font-semibold text-[#142326]">{aiProposal.proposal.title}</p>
+            <p className="whitespace-pre-line text-sm text-[#2c3e41]">
+              {aiProposal.proposal.content}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleApproveProposalIntoEditor}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d5c57] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#094743]"
+            >
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {aiProposal.mode === 'suggest'
+                  ? t.reports.recommendations.approveAndAdd
+                  : t.reports.recommendations.approveAndSave}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiProposal(null)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9c4b8] bg-white px-3.5 py-2 text-xs font-medium text-[#2c3e41]"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.reports.recommendations.discardProposal}</span>
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {loadStatus === 'error' ? (
         <AlertBanner

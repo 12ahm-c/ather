@@ -18,5 +18,9 @@ export function toExperimentDto(experiment) {
     createdAt: new Date(experiment.createdAt).toISOString(),
     updatedAt: new Date(experiment.updatedAt).toISOString(),
     lastRunAt: experiment.lastRunAt ? new Date(experiment.lastRunAt).toISOString() : null,
+    latestRunId: experiment.latestRunId ? String(experiment.latestRunId) : null,
+    latestCompletedRunId: experiment.latestCompletedRunId
+      ? String(experiment.latestCompletedRunId)
+      : null,
   };
 }

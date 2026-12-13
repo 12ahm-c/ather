@@ -1,5 +1,14 @@
 const SENSITIVE_KEY_PATTERN =
-  /pass(word)?|hash|secret|token|credential|authorization|cookie|api[-_]?key|mongodb_uri/i;
+  /pass(word)?|hash|secret|token|credential|authorization|cookie|api[-_]?key|mongodb_uri|prompt|rawresponse|rawpayload/i;
+
+function sanitizeString(value) {
+  if (/^Bearer\s+/i.test(value)) {
+    return 'Bearer [REDACTED]';
+  }
+  return value
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [REDACTED]')
+    .replace(/\b(xai|sk)-[A-Za-z0-9_-]{8,}\b/g, '$1-[REDACTED]');
+}
 
 export function redactValue(value, depth = 0) {
   if (depth > 6) {
@@ -9,10 +18,7 @@ export function redactValue(value, depth = 0) {
     return value;
   }
   if (typeof value === 'string') {
-    if (/^Bearer\s+/i.test(value)) {
-      return 'Bearer [REDACTED]';
-    }
-    return value;
+    return sanitizeString(value);
   }
   if (Array.isArray(value)) {
     return value.map((item) => redactValue(item, depth + 1));

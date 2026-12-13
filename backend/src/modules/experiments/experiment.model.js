@@ -79,6 +79,16 @@ const experimentSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    latestRunId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ExperimentRun',
+      default: null,
+    },
+    latestCompletedRunId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ExperimentRun',
+      default: null,
+    },
   },
   {
     timestamps: true,
