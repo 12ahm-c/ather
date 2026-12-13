@@ -1,0 +1,81 @@
+import axios from 'axios';
+import { getStoredCredential } from '../auth/token-storage.js';
+
+export class ApiError extends Error {
+  constructor({ status = 0, code = 'INTERNAL', message = 'Request failed.', fields = null }) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+  }
+}
+
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
+const apiBaseUrl =
+  (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1').replace(/\/+$/, '');
+
+export const httpClient = axios.create({
+  baseURL: apiBaseUrl,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  timeout: 15000,
+});
+
+httpClient.interceptors.request.use((config) => {
+  if (config.skipAuth !== true) {
+    const credential = getStoredCredential();
+    if (credential) {
+      config.headers = config.headers ?? {};
+      config.headers.Authorization = `Bearer ${credential}`;
+    }
+  }
+  return config;
+});
+
+httpClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (!error.response) {
+      return Promise.reject(
+        new ApiError({
+          status: 0,
+          code: 'NETWORK_ERROR',
+          message: 'Could not reach the server.',
+        })
+      );
+    }
+
+    const { status, data } = error.response;
+    const envelopeError = data?.error;
+    const code = envelopeError?.code || (status === 401 ? 'CREDENTIAL_INVALID' : 'INTERNAL');
+    const message = envelopeError?.message || 'Request failed.';
+    const fields = envelopeError?.fields || null;
+
+    if (
+      status === 401 &&
+      error.config?.skipAuth !== true &&
+      typeof unauthorizedHandler === 'function'
+    ) {
+      unauthorizedHandler(code);
+    }
+
+    return Promise.reject(new ApiError({ status, code, message, fields }));
+  }
+);
+
+export function mapApiErrorMessage(error, t) {
+  if (error instanceof ApiError) {
+    if (t.errors[error.code]) {
+      return t.errors[error.code];
+    }
+    return error.message || t.errors.INTERNAL;
+  }
+  return t.errors.INTERNAL;
+}

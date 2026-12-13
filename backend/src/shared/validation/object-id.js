@@ -1,0 +1,5 @@
+import mongoose from 'mongoose';
+
+export function isValidObjectId(value) {
+  return typeof value === 'string' && /^[a-fA-F0-9]{24}$/.test(value) && mongoose.Types.ObjectId.isValid(value);
+}
