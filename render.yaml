@@ -1,0 +1,42 @@
+# Render Blueprint for Ather Backend (Express API Web Service + Background Run Worker)
+# Docs: https://render.com/docs/blueprint-spec
+
+envVarGroups:
+  - name: ather-shared-env
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: AUTH_JWT_SECRET
+        generateValue: true
+      # Set AI_PROVIDER_MODE to "grok", "groq", or "mock", then add the matching
+      # secret key(s) (GROK_API_KEY, GROQ_API_KEY, or GROQ_API_KEY_1..3) in this group.
+      - key: AI_PROVIDER_MODE
+        sync: false
+
+services:
+  - type: web
+    name: ather-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - fromGroup: ather-shared-env
+      - key: TRUST_PROXY
+        value: "true"
+      - key: FRONTEND_ORIGIN
+        sync: false
+
+  # Background Worker is required in production because backend/src/server.js
+  # runs with enableInlineWorker=false and ExperimentRuns are processed by worker.js.
+  - type: worker
+    name: ather-worker
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run worker
+    envVars:
+      - fromGroup: ather-shared-env

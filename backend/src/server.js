@@ -10,9 +10,11 @@ async function startServer() {
   await connectDatabase(config.mongodbUri, logger);
   const app = createApp({ config, logger });
 
-  const server = app.listen(config.port, () => {
+  const host = '0.0.0.0';
+  const server = app.listen(config.port, host, () => {
     logger.info('server.started', {
       nodeEnv: config.nodeEnv,
+      host,
       port: config.port,
     });
   });
