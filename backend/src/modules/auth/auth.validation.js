@@ -34,9 +34,9 @@ export const registerSchema = z
     fullName: requiredText('Full name'),
     email: emailField,
     password: passwordField,
-    subject: requiredText('Subject'),
-    specialization: requiredText('Specialization'),
-    educationLevel: requiredText('Education level'),
+    subject: requiredText('Subject').optional(),
+    specialization: requiredText('Specialization').optional(),
+    educationLevel: requiredText('Education level').optional(),
   })
   .strict();
 

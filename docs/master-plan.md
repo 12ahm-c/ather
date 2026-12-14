@@ -11,7 +11,7 @@ This plan coordinates implementation of Ather from foundation to launch. The fir
 2. **Architecture owns boundaries:** Keep React + Vite, Node.js + Express, MongoDB Atlas and Grok behind the provider adapter. Keep backend modules separated and use background execution for long jobs.
 3. **Incremental delivery:** Each stage produces a reviewable vertical slice with explicit completion criteria before dependent work proceeds.
 4. **Data integrity:** Enforce teacher ownership, immutable run snapshots, independent learner baselines and stage-level persistence.
-5. **No invented content:** Actual services, conditions, documents, links, assessment content, decisions, expert messages and learner catalogue entries must come from `ressources/`. The current workspace does not contain `ressources/` or `Ressources.md`; content-dependent acceptance remains blocked until they are supplied and verified.
+5. **No invented content:** Domain-specific content must come from approved resources. Fictional virtual learner archetypes may be added to the development catalogue only under explicit product-owner authorization; production catalogue seeding still requires approved source content and approval.
 6. **No silent scope growth:** No real-learner access, institution administration, collaboration, provider exposure, automatic approval of proposed edits, or extra notification/content systems unless source requirements are updated.
 7. **Safe change and recovery:** Make schema changes backward compatible where possible; preserve historical runs and provide rollback/recovery instructions.
 8. **Evidence-based completion:** A phase is complete when its criteria are verified, not merely when code is written.
@@ -61,7 +61,7 @@ Phases 4 and 5 may share a run orchestration skeleton, but assessment outputs mu
 
 **Testing tasks:** Verify app startup/config validation, API contract fixture behavior, secret redaction and database connection handling.
 
-**Dependencies:** Existing architecture, API contract, backend/frontend/infra plans. `ressources/` must be supplied before content-specific fixtures or learner catalogue seeding.
+**Dependencies:** Existing architecture, API contract, backend/frontend/infra plans. Production learner catalogue seeding remains dependent on approved source content; the development archetype catalogue is authorized by P3-DEC-01.
 
 **Expected output:** Runnable skeletons, shared types/fixtures, environment examples, decision log and local developer instructions.
 
@@ -127,11 +127,11 @@ Phases 4 and 5 may share a run orchestration skeleton, but assessment outputs mu
 
 **Testing tasks:** Learner data stability, unavailable learner ID behavior, ownership, snapshot immutability, incomplete configuration, duplicate start and no fake progress.
 
-**Dependencies:** Phases 0-2. Initial learner profile content depends on resources. If unavailable, test the data shape with clearly marked synthetic fixtures, not product catalogue entries.
+**Dependencies:** Phases 0-2. Initial development learner profiles use the six authorized fictional archetypes in P3-DEC-01. Production catalogue content still depends on approved resources.
 
 **Expected output:** Reviewable experiment setup and a versioned run request with captured explanation/learner settings.
 
-**Completion criteria:** Teacher can select a valid group and start one owned run; snapshots are independent of later edits; no unsourced learner catalogue is presented as real.
+**Completion criteria:** Teacher can select a valid group and start one owned run; snapshots are independent of later edits; fictional development learner profiles are clearly treated as simulations and never presented as real people.
 
 ### Phase 4 - Learning simulation engine
 
@@ -235,7 +235,7 @@ Phases 4 and 5 may share a run orchestration skeleton, but assessment outputs mu
 | Results and guidance | Results Dashboard, Learner Analysis, Explanation Comparison, Recommendations | Persisted simulation/assessment/report data; no unsourced services, conditions, links or expert messages. |
 | History and account | Experiment History, Profile Settings | Teacher-owned experiment/run history and profile fields. |
 
-Because resource files are missing, content-specific screens cannot be approved as fully populated. Continue building generic data structures and teacher-authored flows, but do not fabricate resource-derived catalogue content.
+Because resource files are missing, resource-derived content-specific screens remain blocked. The development learner screen may use the explicitly authorized fictional profiles recorded in P3-DEC-01; do not fabricate other resource-derived catalogue content.
 
 ## 6. Cross-workstream handshakes and change control
 
@@ -278,7 +278,7 @@ The first release is complete only when:
 
 ## 9. Decisions and open questions
 
-1. `ressources/` and `Ressources.md` are absent; initial virtual learner catalogue and all resource-specific content remain unverified and must not be invented.
+1. `ressources/` and `Ressources.md` are absent; the development learner catalogue is the explicitly authorized fictional set in P3-DEC-01. Other resource-specific content and production learner records still require approved sources.
 2. Authentication credential format, lifetime, refresh/revocation, session storage and recovery delivery channel.
 3. Experiment deletion/cascade/retention policy.
 4. Durable queue provider and its retry/backoff/concurrency/dead-letter configuration.

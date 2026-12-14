@@ -69,7 +69,7 @@ Each feature module may contain routes, controller, service, repository/model, D
 | Users | Read/update authenticated teacher profile fields. Do not return password or internal credential data. | `/users/profile` GET/PUT | Requires Auth and `Users`. |
 | Experiments | Owner-scoped create/read/update/list/copy/delete; validate learner references; maintain experiment metadata, prerequisites, objectives and saved selected learners. | `/experiments` CRUD; `POST /experiments/{id}/copy` | Requires Auth, User and Learner repositories. Deletion policy is unresolved. |
 | Explanations | Add/list/edit/delete/duplicate explanation content and version; associate it with an owned experiment; preserve immutable run copies. No fixed count limit. | Experiment nested explanation routes and `/explanations/{id}` routes | Requires experiment ownership. Pre-run deletion follows contract; completed run snapshots remain unchanged. |
-| Learners | Browse active profiles, read profile, return an allowed suggested group; preserve stable profile characteristics. | `GET /learners`, `GET /learners/{id}`, `POST /learners/suggested-group` | Profile catalogue is needed before run processing. Selection strategy/group size are open decisions; do not invent profile content. |
+| Learners | Browse active profiles, read profile, return an allowed suggested group; preserve stable profile characteristics. | `GET /learners`, `GET /learners/{id}`, `POST /learners/suggested-group` | Development catalogue contains exactly the three fictional reference profiles recorded in P3-DEC-01; production content requires separate approval. |
 | Run Orchestrator | Validate start/retry requests, create versioned run and snapshots, advance persisted status, coordinate independently resumable stages and duplicate-start handling. | Start run, status, retry | Depends on Experiments, Explanations, Learners, persistence and job execution. |
 | Simulation | Initialize a baseline per learner/explanation pair; analyze concept/explanation; simulate understanding and misconceptions grounded in the supplied content/profile/objectives. | Internal run stage; outputs read through results/report routes | Depends on AI Provider and snapshot data. Never transfer learned state across explanations. |
 | Assessment | Generate comparable assessments, simulate answers using acquired state, grade with consistent criteria, persist questions/answers/scores/feedback. | Internal run stage; outputs read through results/report routes | Runs only after required simulations. Teacher does not author or grade questions. |
@@ -238,7 +238,7 @@ Test data must be synthetic and must not be mistaken for resource-sourced servic
 
 - Implement contract routes for experiment CRUD/list/copy, explanation CRUD/list/duplicate, learner browse/detail/suggested group.
 - Enforce drafts, validation, versioning, ownership and pre-run deletion boundaries.
-- Populate the initial learner catalogue only from approved project source content; none is present in `ressources/` currently.
+- Populate the development learner catalogue using `npm run seed:learners`; the seed is idempotent and restricted to `NODE_ENV=development`.
 - Deliverable: experiment configuration can be saved and read through the contract.
 
 ### Milestone 5 - Run records and orchestration skeleton
@@ -275,7 +275,7 @@ Test data must be synthetic and must not be mistaken for resource-sourced servic
 
 ### Open questions/dependencies
 
-1. `ressources/` and `Ressources.md` are absent; no actual content records or initial learner catalogue can be sourced/verified yet.
+1. `ressources/` and `Ressources.md` are absent; the three fictional development learner profiles are authorized and seeded under P3-DEC-01, while production content still requires approved source records.
 2. Authentication credential format, expiration, refresh and revocation storage need selection.
 3. Password recovery delivery channel and token lifecycle need selection.
 4. Experiment deletion/cascade/retention policy is undefined.

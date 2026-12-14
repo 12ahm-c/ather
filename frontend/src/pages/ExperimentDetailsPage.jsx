@@ -19,6 +19,7 @@ import { Skeleton } from '../components/Skeleton.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { NotFoundPage } from './NotFoundPage.jsx';
+import { getExperimentDestination } from '../utils/experimentNavigation.js';
 
 export function ExperimentDetailsPage() {
   const { id } = useParams();
@@ -65,6 +66,12 @@ export function ExperimentDetailsPage() {
   useEffect(() => {
     loadDetails();
   }, [loadDetails]);
+
+  useEffect(() => {
+    if (state.status === 'ready' && state.experiment) {
+      navigate(getExperimentDestination(state.experiment), { replace: true });
+    }
+  }, [navigate, state.experiment, state.status]);
 
   async function handleCopyConfirm() {
     setBusy(true);

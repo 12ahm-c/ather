@@ -7,7 +7,7 @@ export function SimulationCaveatBanner({ caveat }) {
   return (
     <aside
       aria-label={t.landing.caveatTitle}
-      className="flex items-start gap-3 rounded-xl border border-[#c8dcd9] bg-[#eef6f5] p-4 text-sm text-[#173c3a]"
+      className="report-caveat flex items-start gap-3 rounded-xl border border-[#c8dcd9] bg-[#eef6f5] p-4 text-sm text-[#173c3a]"
     >
       <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0d5c57]" aria-hidden="true" />
       <div className="space-y-1">

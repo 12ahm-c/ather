@@ -1,8 +1,8 @@
 import { aiProviderError, invalidStateError, toSafeRunFailure } from '../../shared/errors/app-error.js';
 import { AssessmentModel } from './assessment.model.js';
-import { assessmentGradingOutputSchema } from './assessment.schemas.js';
+import { assessmentGradingOutputSchema, gradingJsonSchema } from './assessment.schemas.js';
 
-export const ASSESSMENT_GRADING_PROMPT_VERSION = 'stage6-rubric-grading-v1';
+export const ASSESSMENT_GRADING_PROMPT_VERSION = 'stage6-rubric-grading-v2';
 const ASSESSMENT_GRADING_TEMPERATURE = 0.15;
 
 function buildStage6Prompts({ experimentSnapshot, assessment }) {
@@ -17,7 +17,7 @@ function buildStage6Prompts({ experimentSnapshot, assessment }) {
     '- conceptDistinction',
     '- transferScore (new-context knowledge transfer)',
     '- overall',
-    'Return strictly valid JSON with no extra text:',
+    'Grade all answers together. Return one JSON object with a single scores object and a single feedback object. Include each input questionId exactly once in scores.perQuestion. Keep rationales concise.',
     '{',
     '  "scores": {',
     '    "overall": 0-100,',
@@ -128,6 +128,7 @@ export function createAssessmentGraderService({ aiProvider, config, logger }) {
           systemPrompt,
           userPrompt,
           schema: assessmentGradingOutputSchema,
+          jsonSchema: gradingJsonSchema,
           promptVersion: ASSESSMENT_GRADING_PROMPT_VERSION,
           temperature: ASSESSMENT_GRADING_TEMPERATURE,
           maxOutputTokens,

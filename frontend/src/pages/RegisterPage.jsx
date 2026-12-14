@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AtherMark } from '../components/AtherMark.jsx';
 import { authApi } from '../api/auth.api.js';
 import { ApiError, mapApiErrorMessage } from '../api/client.js';
 import { AlertBanner } from '../components/AlertBanner.jsx';
@@ -10,18 +12,12 @@ const INITIAL_VALUES = {
   fullName: '',
   email: '',
   password: '',
-  subject: '',
-  specialization: '',
-  educationLevel: '',
 };
 
 const FIELD_ORDER = [
   'fullName',
   'email',
   'password',
-  'subject',
-  'specialization',
-  'educationLevel',
 ];
 
 export function RegisterPage() {
@@ -31,6 +27,7 @@ export function RegisterPage() {
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [createdUser, setCreatedUser] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
   const fieldRefs = useRef({});
 
   function handleChange(event) {
@@ -89,9 +86,6 @@ export function RegisterPage() {
         fullName: values.fullName.trim(),
         email: values.email.trim(),
         password: values.password,
-        subject: values.subject.trim(),
-        specialization: values.specialization.trim(),
-        educationLevel: values.educationLevel.trim(),
       });
       setCreatedUser(result.user);
     } catch (error) {
@@ -108,12 +102,13 @@ export function RegisterPage() {
   const errorEntries = FIELD_ORDER.filter((key) => fieldErrors[key]);
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-10 sm:px-6 lg:py-14">
-      <div className="rounded-2xl border border-[#e2dfd6] bg-white p-6 sm:p-8">
-        <h1 className="font-display text-2xl font-semibold text-[#142326] sm:text-3xl">
+    <div className="auth-page auth-register-page">
+      <div className="auth-card auth-register-card">
+        <AtherMark className="auth-card-mark" />
+        <h1 className="auth-title">
           {t.auth.registerTitle}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#44575a]">{t.auth.registerSubtitle}</p>
+        <p className="auth-subtitle">{t.auth.registerSubtitle}</p>
 
         {createdUser ? (
           <div className="mt-6 space-y-5">
@@ -123,13 +118,13 @@ export function RegisterPage() {
             <Link
               to="/login"
               state={{ registeredEmail: createdUser.email }}
-              className="inline-flex w-full items-center justify-center rounded-lg bg-[#0d5c57] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#094642]"
+              className="auth-submit inline-flex w-full items-center justify-center"
             >
               {t.auth.goToLogin}
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="auth-form mt-6 space-y-5">
             {formError ? (
               <AlertBanner variant="error" title={formError}>
                 {errorEntries.length > 0 ? (
@@ -161,6 +156,7 @@ export function RegisterPage() {
               label={t.auth.fields.fullName}
               value={values.fullName}
               onChange={handleChange}
+              placeholder={t.auth.fullNamePlaceholder}
               error={fieldErrors.fullName}
               autoComplete="name"
               required
@@ -175,6 +171,7 @@ export function RegisterPage() {
               label={t.auth.fields.email}
               value={values.email}
               onChange={handleChange}
+              placeholder={t.auth.emailPlaceholder}
               error={fieldErrors.email}
               autoComplete="email"
               dir="ltr"
@@ -186,52 +183,24 @@ export function RegisterPage() {
               ref={(el) => (fieldRefs.current.password = el)}
               id="register-password"
               name="password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               label={t.auth.fields.password}
               value={values.password}
               onChange={handleChange}
+              placeholder={t.auth.passwordPlaceholder}
               error={fieldErrors.password}
-              hint={t.auth.hints.password}
               autoComplete="new-password"
               dir="ltr"
-              required
-              disabled={submitting}
-            />
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                ref={(el) => (fieldRefs.current.subject = el)}
-                id="register-subject"
-                name="subject"
-                label={t.auth.fields.subject}
-                value={values.subject}
-                onChange={handleChange}
-                error={fieldErrors.subject}
-                required
-                disabled={submitting}
-              />
-
-              <FormField
-                ref={(el) => (fieldRefs.current.educationLevel = el)}
-                id="register-educationLevel"
-                name="educationLevel"
-                label={t.auth.fields.educationLevel}
-                value={values.educationLevel}
-                onChange={handleChange}
-                error={fieldErrors.educationLevel}
-                required
-                disabled={submitting}
-              />
-            </div>
-
-            <FormField
-              ref={(el) => (fieldRefs.current.specialization = el)}
-              id="register-specialization"
-              name="specialization"
-              label={t.auth.fields.specialization}
-              value={values.specialization}
-              onChange={handleChange}
-              error={fieldErrors.specialization}
+              trailingAction={(
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                </button>
+              )}
               required
               disabled={submitting}
             />
@@ -239,14 +208,14 @@ export function RegisterPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-[#0d5c57] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#094642] disabled:cursor-not-allowed disabled:opacity-60"
+              className="auth-submit w-full disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? t.auth.registerSubmitting : t.auth.registerSubmit}
             </button>
 
-            <p className="text-center text-sm text-[#44575a]">
+            <p className="auth-form-footer">
               {t.auth.haveAccount}{' '}
-              <Link to="/login" className="font-semibold text-[#0d5c57] hover:underline">
+              <Link to="/login" className="auth-inline-link">
                 {t.nav.login}
               </Link>
             </p>

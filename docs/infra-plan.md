@@ -129,6 +129,12 @@ Use environment-specific configuration with secret values stored in the hosting 
 | `PORT` | API | No | HTTP bind port, if required by host |
 | `MONGODB_URI` | API/worker | Yes | MongoDB Atlas connection |
 | `GROK_API_KEY` | API/worker | Yes | Server-side Grok authentication |
+| `AI_PROVIDER_MODE` | API/worker | No | Select mock, groq or grok |
+| `GROQ_API_KEY` | API/worker | Yes | Groq single-key mode only |
+| `GROQ_API_KEY_1` | API/worker | Yes | Concept analysis, learner simulation and teacher explanation tools |
+| `GROQ_API_KEY_2` | API/worker | Yes | Assessment generation and learner answers |
+| `GROQ_API_KEY_3` | API/worker | Yes | Grading and report analysis |
+| `GROQ_MODEL` | API/worker | No | Defaults to openai/gpt-oss-120b |
 | `GROK_MODEL` | API/worker | No/possibly restricted | Configurable model name |
 | `QUEUE_URL` or provider-specific queue settings | API/worker | Usually yes | Durable job transport/credentials, if external queue is selected |
 | `AUTH_*` | API | Yes as applicable | Credential signing/session secrets if required by the chosen auth implementation |
@@ -144,7 +150,7 @@ Use separate credentials and secrets across local, staging and production. Rotat
 - Run Vite frontend and Express API locally with environment configuration.
 - Connect to an isolated development MongoDB database/cluster; avoid production credentials.
 - Use a development queue or documented local substitute compatible with the selected worker flow.
-- Use mock AI-provider responses for deterministic development where appropriate; live Grok calls require a developer-provided secret and cost-aware settings.
+- Use mock responses for deterministic development. Groq uses https://api.groq.com/openai/v1 with its own credentials. Both live providers share the GROK timeout, retry, input and output limits.
 - Include `.env.example`; ignore local `.env` files.
 
 ### Staging

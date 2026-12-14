@@ -115,22 +115,22 @@ describe('Phase 2 Frontend — Create Experiment & Experiment Details (P2-TEST-0
 
     renderAuthenticated({ initialEntries: ['/experiments/new'] });
 
-    const submitBtn = await screen.findByRole('button', { name: 'Save draft & continue' });
-    await user.click(submitBtn);
-    expect(screen.getByLabelText(/Experiment title/)).toHaveFocus();
+    const saveDraftBtn = await screen.findByRole('button', { name: 'Save draft' });
+    await user.click(saveDraftBtn);
+    expect(screen.getByLabelText(/Experiment name/)).toHaveFocus();
     expect(experimentsApi.create).not.toHaveBeenCalled();
 
-    await user.type(screen.getByLabelText(/Experiment title/), DRAFT_EXPERIMENT.title);
+    await user.type(screen.getByLabelText(/Experiment name/), DRAFT_EXPERIMENT.title);
     await user.type(screen.getByLabelText(/^Subject/), DRAFT_EXPERIMENT.subject);
-    await user.type(screen.getByLabelText(/Education level/), DRAFT_EXPERIMENT.educationLevel);
+    await user.type(screen.getByLabelText(/Grade level/), DRAFT_EXPERIMENT.educationLevel);
     await user.type(screen.getByLabelText(/Concept or topic/), DRAFT_EXPERIMENT.concept);
-    await user.type(screen.getByLabelText(/Brief concept description/), DRAFT_EXPERIMENT.description);
+    await user.type(screen.getByLabelText(/Brief concept context/), DRAFT_EXPERIMENT.description);
     await user.type(
-      screen.getByLabelText(/Learning objectives 1/),
+      screen.getByLabelText(/Learning objective 1/),
       DRAFT_EXPERIMENT.learningObjectives[0]
     );
 
-    await user.click(submitBtn);
+    await user.click(saveDraftBtn);
 
     expect(
       await screen.findByRole('heading', { name: DRAFT_EXPERIMENT.title })

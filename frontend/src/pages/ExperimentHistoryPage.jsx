@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { getExperimentDestination } from '../utils/experimentNavigation.js';
 
 const STATUS_OPTIONS = [
   'Draft',
@@ -136,7 +137,7 @@ export function ExperimentHistoryPage() {
       if (pendingAction.type === 'copy') {
         const copied = await experimentsApi.copy(pendingAction.experiment.id);
         setPendingAction(null);
-        navigate(`/experiments/${copied.id}`);
+        navigate(getExperimentDestination(copied));
         return;
       }
       if (pendingAction.type === 'delete') {
@@ -155,7 +156,7 @@ export function ExperimentHistoryPage() {
   const totalPages = Math.max(1, Math.ceil((state.meta.total ?? 0) / (state.meta.limit || 10)));
 
   return (
-    <div className="space-y-6">
+    <div className="experiment-history-page">
       <div className="flex flex-col gap-4 border-b border-[#e2dfd6] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
           <h1 className="font-display text-2xl font-semibold text-[#142326] sm:text-3xl">
@@ -315,7 +316,7 @@ export function ExperimentHistoryPage() {
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <Link
-                          to={`/experiments/${exp.id}`}
+                          to={getExperimentDestination(exp)}
                           className="truncate text-sm font-semibold text-[#142326] hover:text-[#0d5c57] hover:underline"
                         >
                           {exp.title}
@@ -357,7 +358,7 @@ export function ExperimentHistoryPage() {
                         </Link>
                       ) : null}
                       <Link
-                        to={`/experiments/${exp.id}`}
+                        to={getExperimentDestination(exp)}
                         className="rounded-lg border border-[#c9c4b8] bg-white px-3 py-1.5 text-xs font-semibold text-[#142326] hover:bg-[#f6f5f0]"
                       >
                         {exp.status === 'Draft'

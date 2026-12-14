@@ -4,6 +4,7 @@ import { SimulationModel } from '../simulations/simulation.model.js';
 import { AssessmentModel } from '../assessments/assessment.model.js';
 import { ReportModel } from './report.model.js';
 import { reportSynthesisOutputSchema } from './report.schemas.js';
+import { MOCK_PROVIDER_CAVEAT } from './report.dto.js';
 
 export const REPORT_ANALYSIS_PROMPT_VERSION = 'stage7-report-analysis-v1';
 const REPORT_ANALYSIS_TEMPERATURE = 0.2;
@@ -353,7 +354,7 @@ export function createAnalysisService({ aiProvider, config, logger }) {
         weaknesses: synthesis.weaknesses,
         insights: synthesis.insights,
         recommendations,
-        scientificCaveat: SCIENTIFIC_SIMULATION_CAVEAT,
+        scientificCaveat: metadata.provider === 'mock' ? MOCK_PROVIDER_CAVEAT : SCIENTIFIC_SIMULATION_CAVEAT,
         generationMetadata: metadata,
         generatedAt,
       };

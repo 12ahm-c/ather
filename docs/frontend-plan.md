@@ -53,10 +53,11 @@ Use public and protected layouts, with route names matching the product concepts
 /experiments/:id/learners Learner Selection (protected)
 /experiments/:id/review   Experiment Review (protected)
 /runs/:runId              Simulation Processing (protected)
-/runs/:runId/results      Results Dashboard (protected)
-/runs/:runId/learners/:learnerId Learner Analysis (protected)
-/runs/:runId/comparison   Explanation Comparison (protected)
-/runs/:runId/recommendations Recommendations (protected)
+/runs/:runId/results      Unified report (protected)
+/runs/:runId/learners     Opens learner evidence in the report (protected)
+/runs/:runId/learners/:learnerId Opens the selected learner in the report (protected)
+/runs/:runId/comparison   Opens detailed comparison in the report (protected)
+/runs/:runId/recommendations Opens recommendations in the report (protected)
 /history                  Experiment History (protected)
 /profile                  Profile Settings (protected)
 ```
@@ -67,11 +68,9 @@ Recommended navigation path:
 
 ```text
 Landing -> Register/Login -> Dashboard -> Create Experiment
--> Details -> Explanation Editor -> Learner Selection -> Review
--> Processing -> Results Dashboard
-   |-- Explanation Comparison
-   |-- Learner Analysis
-   |-- Recommendations (teacher chooses whether to edit/re-run)
+-> Details (Save draft) or Explanation Editor (Next)
+-> Learner Selection -> Review
+-> Processing -> One saved report with summary, comparison, learner evidence and recommendations
 Dashboard/History -> prior experiment, draft, or saved report
 ```
 
@@ -114,7 +113,7 @@ Keep reusable visual components presentation-only; domain decisions and ownershi
 | Learner Selection | `GET /learners`, `GET /learners/{id}`, `POST /learners/suggested-group`, then save selection with `PUT /experiments/{id}` | Loading, no available profiles, profile detail error; show selected set and allow teacher to change it before saving. Do not make up profile content. |
 | Experiment Review | Read saved experiment and explanation data; start through `POST /experiments/{id}/runs` | Summarize current saved configuration; show validation errors/incomplete configuration from API; disable start while request pending. |
 | Simulation Processing | `GET /runs/{runId}/status` polling; retry with `POST /runs/{runId}/retry` when allowed | Show actual stage/status and brief factual stage description; handle slow/network disconnected/reconnected states; never use fabricated percentage progress. `Failed` shows safe error and allowed retry; `Completed` navigates to report. |
-| Results Dashboard | `GET /reports/{runId}` or results endpoint as needed | Do not request/display report until completed. Show summary counts/scores/findings, accessible tables/charts, date/run identity and scientific caveat. Retry on read error. |
+| Results Dashboard | `GET /reports/{runId}` or results endpoint as needed | Do not request/display report until completed. Show summary counts/scores/findings, accessible tables/charts, date/run identity and scientific caveat. When the configured provider is the deterministic mock, label the report as illustrative test output and explicitly state that it is not a content-grounded AI analysis or teaching evidence. Retry on read error. |
 | Learner Analysis | Read the completed run report/results; select a learner from persisted run snapshot | Explain missing learner/result states; show outcomes per explanation, concepts, errors and grounded reasons only. |
 | Explanation Comparison | Read the completed run report/results | Compare specified understanding/application/concept distinction/transfer/overall measures; charts have equivalent textual/table data and labels. |
 | Recommendations | Read persisted recommendations; `POST /ai/improve-explanation` for a new proposal where applicable; apply only via explicit teacher action and explanation update | Distinguish stored recommendation from newly generated proposal; error/loading state; proposal is never applied without teacher approval. |
@@ -154,7 +153,7 @@ Never store password, provider key, or raw sensitive data in persistent browser 
 
 ### Account forms
 
-- Registration captures full name, email, password, subject taught, specialization and education level.
+- Registration captures full name, email, and password. Subject, specialization and education level remain optional profile fields that may be completed later in profile settings.
 - Login captures email/password and renders generic invalid-credential errors.
 - Password recovery uses the contract's forgot/reset flow and does not reveal whether an email is registered.
 

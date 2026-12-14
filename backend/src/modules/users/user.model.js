@@ -20,17 +20,14 @@ const userSchema = new mongoose.Schema(
     },
     subject: {
       type: String,
-      required: true,
       trim: true,
     },
     specialization: {
       type: String,
-      required: true,
       trim: true,
     },
     educationLevel: {
       type: String,
-      required: true,
       trim: true,
     },
   },

@@ -27,7 +27,12 @@ const envSchema = z.object({
   TRUST_PROXY: z.string().optional().default('false'),
 
   // Phase 4 — Server-side AI Provider & Worker Configuration
-  AI_PROVIDER_MODE: z.enum(['grok', 'mock']).optional(),
+  AI_PROVIDER_MODE: z.enum(['grok', 'groq', 'mock']).optional(),
+  GROQ_API_KEY: z.string().trim().optional(),
+  GROQ_API_KEY_1: z.string().trim().optional(),
+  GROQ_API_KEY_2: z.string().trim().optional(),
+  GROQ_API_KEY_3: z.string().trim().optional(),
+  GROQ_MODEL: z.string().trim().min(1).default('openai/gpt-oss-120b'),
   GROK_API_KEY: z.string().optional(),
   GROK_MODEL: z.string().min(1).default('grok-3-mini'),
   GROK_API_BASE_URL: z.string().url().default('https://api.x.ai/v1'),
@@ -68,6 +73,17 @@ export function loadConfig(source = process.env, { requireDb = true } = {}) {
   const aiProviderMode =
     data.AI_PROVIDER_MODE ??
     (data.NODE_ENV === 'production' || data.NODE_ENV === 'staging' ? 'grok' : 'mock');
+
+  const stageKeys = [data.GROQ_API_KEY_1, data.GROQ_API_KEY_2, data.GROQ_API_KEY_3];
+  const splitGroq = aiProviderMode === 'groq' && stageKeys.some(Boolean);
+  const validKey = key => key && key !== 'your_groq_api_key_here';
+  if (splitGroq) {
+    if (!stageKeys.every(validKey) || new Set(stageKeys).size !== 3) {
+      throw new Error('Configure three distinct keys in GROQ_API_KEY_1, GROQ_API_KEY_2 and GROQ_API_KEY_3.');
+    }
+  } else if (aiProviderMode === 'groq' && !validKey(data.GROQ_API_KEY)) {
+    throw new Error('GROQ_API_KEY is required for single-key Groq mode, or configure all three numbered keys.');
+  }
 
   const trimmedGrokKey = (data.GROK_API_KEY ?? '').trim();
   if (
@@ -125,6 +141,9 @@ export function loadConfig(source = process.env, { requireDb = true } = {}) {
     ai: Object.freeze({
       mode: aiProviderMode,
       grokApiKey: trimmedGrokKey,
+      groqApiKey: splitGroq ? undefined : data.GROQ_API_KEY,
+      groqApiKeys: splitGroq ? Object.freeze(stageKeys) : undefined,
+      groqModel: data.GROQ_MODEL,
       grokModel: data.GROK_MODEL,
       grokApiBaseUrl: data.GROK_API_BASE_URL.replace(/\/+$/, ''),
       timeoutMs: data.GROK_TIMEOUT_MS,

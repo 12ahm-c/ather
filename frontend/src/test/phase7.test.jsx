@@ -256,7 +256,7 @@ describe('Phase 7 Frontend — All 16 Named Pages Reachability, RTL/LTR & Route 
     ['1. Landing Page', '/', false, /مختبر تعليمي افتراضي/],
     ['2. Register', '/register', false, /إنشاء حساب معلم/],
     ['3. Login', '/login', false, /تسجيل الدخول/],
-    ['4. Dashboard', '/dashboard', true, /مرحباً، Dr\. Layla Mansour/],
+    ['4. Dashboard', '/dashboard', true, /التجارب/],
     ['5. Create Experiment', '/experiments/new', true, /إنشاء تجربة تعليمية جديدة/],
     ['6. Experiment Details', `/experiments/${EXP_ID}`, true, /Optics Verification Lab/],
     ['7. Explanation Editor', `/experiments/${EXP_ID}/explanations`, true, /محرر الشروحات/],
@@ -283,7 +283,7 @@ describe('Phase 7 Frontend — All 16 Named Pages Reachability, RTL/LTR & Route 
 
   it('redirects unauthenticated visitors away from protected pages to Login in English LTR', async () => {
     renderRoute(`/runs/${RUN_ID}/results`, { authenticated: false, locale: 'en' });
-    expect(await screen.findByRole('heading', { name: 'Sign in to Ather' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(document.documentElement.getAttribute('dir')).toBe('ltr');
   });
 });

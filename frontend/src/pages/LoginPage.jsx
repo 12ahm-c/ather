@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, mapApiErrorMessage } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { AtherMark } from '../components/AtherMark.jsx';
 import { AlertBanner } from '../components/AlertBanner.jsx';
 import { FormField } from '../components/FormField.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
@@ -21,6 +23,7 @@ export function LoginPage() {
 
   const [email, setEmail] = useState(() => location.state?.registeredEmail ?? '');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -70,14 +73,15 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12 sm:px-6 lg:py-16">
-      <div className="rounded-2xl border border-[#e2dfd6] bg-white p-6 sm:p-8">
-        <h1 className="font-display text-2xl font-semibold text-[#142326] sm:text-3xl">
+    <div className="auth-page auth-login-page">
+      <div className="auth-card auth-login-card">
+        <AtherMark className="auth-card-mark" />
+        <h1 className="auth-title">
           {t.auth.loginTitle}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#44575a]">{t.auth.loginSubtitle}</p>
+        <p className="auth-subtitle">{t.auth.loginSubtitle}</p>
 
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="auth-form mt-6 space-y-5">
           {formError ? <AlertBanner variant="error">{formError}</AlertBanner> : null}
 
           <FormField
@@ -92,6 +96,7 @@ export function LoginPage() {
               if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
             }}
             error={fieldErrors.email}
+            placeholder={t.auth.emailPlaceholder}
             autoComplete="email"
             dir="ltr"
             required
@@ -102,7 +107,7 @@ export function LoginPage() {
             ref={passwordRef}
             id="login-password"
             name="password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             label={t.auth.fields.password}
             value={password}
             onChange={(e) => {
@@ -110,32 +115,34 @@ export function LoginPage() {
               if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
             }}
             error={fieldErrors.password}
+            placeholder={t.auth.passwordPlaceholder}
             autoComplete="current-password"
             dir="ltr"
+            trailingAction={(
+              <button
+                type="button"
+                className="auth-password-toggle"
+                aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
+                onClick={() => setShowPassword((visible) => !visible)}
+              >
+                {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              </button>
+            )}
             required
             disabled={submitting}
           />
 
-          <div className="flex justify-end">
-            <Link
-              to="/forgot-password"
-              className="text-xs font-medium text-[#0d5c57] hover:underline"
-            >
-              {t.auth.forgotLink}
-            </Link>
-          </div>
-
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-[#0d5c57] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#094642] disabled:cursor-not-allowed disabled:opacity-60"
+            className="auth-submit w-full disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? t.auth.loginSubmitting : t.auth.loginSubmit}
           </button>
 
-          <p className="text-center text-sm text-[#44575a]">
+          <p className="auth-form-footer">
             {t.auth.noAccount}{' '}
-            <Link to="/register" className="font-semibold text-[#0d5c57] hover:underline">
+            <Link to="/register" className="auth-inline-link">
               {t.nav.register}
             </Link>
           </p>

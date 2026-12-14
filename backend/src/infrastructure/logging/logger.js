@@ -7,6 +7,7 @@ function sanitizeString(value) {
   }
   return value
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [REDACTED]')
+    .replace(/\bgsk_[A-Za-z0-9_-]{8,}\b/g, 'gsk_[REDACTED]')
     .replace(/\b(xai|sk)-[A-Za-z0-9_-]{8,}\b/g, '$1-[REDACTED]');
 }
 

@@ -1,6 +1,18 @@
-import { AppError, ErrorCodes, aiProviderError } from '../../shared/errors/app-error.js';
-import { createGrokAdapter } from './grok.adapter.js';
+import { AppError, ErrorCodes, aiProviderError, aiProviderUnavailableError } from '../../shared/errors/app-error.js';
+import { createGrokAdapter, createGroqAdapter } from './grok.adapter.js';
 import { createMockAdapter } from './mock.adapter.js';
+
+const groqKeySlots = new Map([
+  ['concept_analysis', 1],
+  ['learner_simulation', 1],
+  ['assessment_generation', 2],
+  ['learner_answer_simulation', 2],
+  ['assessment_grading', 3],
+  ['report_analysis', 3],
+  // Teacher tools work on explanation content outside the run pipeline.
+  ['suggest_explanation', 1],
+  ['improve_explanation', 1],
+]);
 
 export function createAiProviderService({ config, logger, adapter } = {}) {
   const aiConfig = config?.ai ?? {
@@ -14,20 +26,37 @@ export function createAiProviderService({ config, logger, adapter } = {}) {
     maxOutputTokens: 2048,
   };
 
-  const activeAdapter =
-    adapter ??
-    (aiConfig.mode === 'grok'
-      ? createGrokAdapter({
-          apiKey: aiConfig.grokApiKey,
-          model: aiConfig.grokModel,
-          baseUrl: aiConfig.grokApiBaseUrl,
-          timeoutMs: aiConfig.timeoutMs,
-          maxRetries: aiConfig.maxRetries,
-          maxOutputTokens: aiConfig.maxOutputTokens,
-        })
-      : createMockAdapter({
-          model: aiConfig.grokModel || 'mock-deterministic-v1',
-        }));
+  function configuredAdapter() {
+    const limits = {
+      timeoutMs: aiConfig.timeoutMs,
+      maxRetries: aiConfig.maxRetries,
+      maxOutputTokens: aiConfig.maxOutputTokens,
+    };
+    if (aiConfig.mode === 'groq') {
+      const makeAdapter = apiKey => createGroqAdapter({ ...limits, apiKey, model: aiConfig.groqModel });
+      if (!aiConfig.groqApiKeys) return makeAdapter(aiConfig.groqApiKey);
+      const adapters = aiConfig.groqApiKeys.map(makeAdapter);
+      return {
+        providerName: 'groq',
+        modelName: aiConfig.groqModel,
+        generateJson(request) {
+          const slot = groqKeySlots.get(request.operation);
+          if (!slot) throw aiProviderUnavailableError('No Groq key assigned to this operation.');
+          return adapters[slot - 1].generateJson(request);
+        },
+      };
+    }
+    if (aiConfig.mode === 'grok') {
+      return createGrokAdapter({
+        ...limits,
+        apiKey: aiConfig.grokApiKey,
+        model: aiConfig.grokModel,
+        baseUrl: aiConfig.grokApiBaseUrl,
+      });
+    }
+    return createMockAdapter({ model: aiConfig.grokModel || 'mock-deterministic-v1' });
+  }
+  const activeAdapter = adapter ?? configuredAdapter();
 
   const maxInputChars = aiConfig.maxInputChars ?? 32000;
   const defaultMaxOutputTokens = aiConfig.maxOutputTokens ?? 2048;
@@ -45,6 +74,7 @@ export function createAiProviderService({ config, logger, adapter } = {}) {
       systemPrompt,
       userPrompt,
       schema,
+      jsonSchema,
       promptVersion = 'v1',
       temperature = 0.2,
       maxOutputTokens = defaultMaxOutputTokens,
@@ -73,6 +103,7 @@ export function createAiProviderService({ config, logger, adapter } = {}) {
           userPrompt,
           temperature,
           maxTokens: effectiveMaxTokens,
+          jsonSchema,
           mockInput,
         });
 

@@ -16,6 +16,8 @@ export const FormField = forwardRef(function FormField(
     readOnly = false,
     placeholder,
     dir,
+    trailingAction,
+    className = '',
   },
   ref
 ) {
@@ -24,7 +26,7 @@ export const FormField = forwardRef(function FormField(
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className="space-y-1.5">
+    <div className={`space-y-1.5 ${className}`}>
       <label
         htmlFor={id}
         className="block text-sm font-medium text-[#142326]"
@@ -37,32 +39,38 @@ export const FormField = forwardRef(function FormField(
         ) : null}
       </label>
 
-      <input
-        ref={ref}
-        id={id}
-        name={name}
-        type={type}
-        value={value}
-        onChange={onChange}
-        autoComplete={autoComplete}
-        required={required}
-        disabled={disabled}
-        readOnly={readOnly}
-        placeholder={placeholder}
-        dir={dir}
-        aria-invalid={Boolean(error)}
-        aria-describedby={describedBy}
-        className={[
-          'block w-full rounded-lg border px-3.5 py-2.5 text-sm text-[#142326] transition-colors',
-          'placeholder:text-[#5f7174]',
-          readOnly || disabled
-            ? 'cursor-not-allowed border-[#e2dfd6] bg-[#eeece4] text-[#44575a]'
-            : 'bg-white',
-          error
-            ? 'border-[#b3322c] focus:border-[#b3322c]'
-            : 'border-[#c9c4b8] hover:border-[#8f8a7d] focus:border-[#0d5c57]',
-        ].join(' ')}
-      />
+      <div className="relative">
+        <input
+          ref={ref}
+          id={id}
+          name={name}
+          type={type}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+          required={required}
+          disabled={disabled}
+          readOnly={readOnly}
+          placeholder={placeholder}
+          dir={dir}
+          aria-invalid={Boolean(error)}
+          aria-describedby={describedBy}
+          className={[
+            'block w-full rounded-lg border px-3.5 py-2.5 text-sm text-[#142326] transition-colors',
+            trailingAction ? 'pe-12' : '',
+            'placeholder:text-[#5f7174]',
+            readOnly || disabled
+              ? 'cursor-not-allowed border-[#e2dfd6] bg-[#eeece4] text-[#44575a]'
+              : 'bg-white',
+            error
+              ? 'border-[#b3322c] focus:border-[#b3322c]'
+              : 'border-[#c9c4b8] hover:border-[#8f8a7d] focus:border-[#0d5c57]',
+          ].join(' ')}
+        />
+        {trailingAction ? (
+          <span className="absolute inset-y-0 end-3 flex items-center">{trailingAction}</span>
+        ) : null}
+      </div>
 
       {hint && !error ? (
         <p id={hintId} className="text-xs text-[#44575a]">

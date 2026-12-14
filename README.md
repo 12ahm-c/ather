@@ -55,20 +55,23 @@ Ather/
 ### Prerequisites
 - **Node.js** 20+ (LTS)
 - **MongoDB** (isolated development MongoDB Atlas cluster or local `mongod` instance)
-- Optional: **Grok API key** (`GROK_API_KEY`) for live AI calls (`AI_PROVIDER_MODE=grok`); local development defaults to deterministic mock mode (`AI_PROVIDER_MODE=mock`) with zero external AI spend.
+- Live calls require a Groq or xAI key. Local development defaults to deterministic mock mode.
 
 ### 1. Configure Environment Variables
 Copy the placeholder templates (never commit `.env` files):
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example backend/.env
 cp frontend/.env.example frontend/.env
 ```
 
 In `backend/.env`, set at minimum:
 - `MONGODB_URI` (isolated development database)
 - `AUTH_JWT_SECRET` (random secret, at least 32 characters)
-- `AI_PROVIDER_MODE=mock` (or `AI_PROVIDER_MODE=grok` with a valid `GROK_API_KEY`)
+- Choose `AI_PROVIDER_MODE=mock` for offline use, `groq` with `GROQ_API_KEY` for Groq, or `grok` with `GROK_API_KEY` for xAI.
+- Groq defaults to `GROQ_MODEL=openai/gpt-oss-120b`. Restart both the API and worker after changing environment settings. Live runs send experiment content to the selected provider and may incur charges.
+- For three authorized Groq organizations, clear `GROQ_API_KEY` and set three distinct keys in `backend/.env`. Key 1 (`GROQ_API_KEY_1`) handles concept analysis, learner simulation and teacher explanation tools. Key 2 (`GROQ_API_KEY_2`) handles questions and simulated answers. Key 3 (`GROQ_API_KEY_3`) handles grading and reports. Any populated numbered key selects this mode and requires all three. Retries stay with the assigned organization. Leave all numbered values blank for single-key mode.
+- For Groq runs with three explanations, try `GROK_MAX_OUTPUT_TOKENS=6144` so all 18 questions fit in one response. For low token quotas, use `RUN_WORKER_CONCURRENCY=1` and `RUN_WORKER_LEASE_MS=600000` to allow time for sequential grading and rate-limit waits. The adapter respects Groq retry delays up to 60 seconds within the configured retry count. Longer delays return a rate-limit error for later retry.
 
 In `frontend/.env`, set only non-secret public configuration:
 - `VITE_API_BASE_URL=http://localhost:5000/api/v1`

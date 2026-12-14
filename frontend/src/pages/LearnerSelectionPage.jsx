@@ -9,12 +9,13 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { experimentsApi } from '../api/experiments.api.js';
 import { learnersApi } from '../api/learners.api.js';
 import { ApiError, mapApiErrorMessage } from '../api/client.js';
 import { AlertBanner } from '../components/AlertBanner.jsx';
 import { LearnerProfileCard } from '../components/LearnerProfileCard.jsx';
+import { ExperimentStepNav } from '../components/ExperimentStepNav.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
@@ -22,6 +23,7 @@ import { NotFoundPage } from './NotFoundPage.jsx';
 
 export function LearnerSelectionPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { t, dir } = useLocale();
   const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
   const NextIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
@@ -165,13 +167,50 @@ export function LearnerSelectionPage() {
     }
   }
 
+  async function handleReviewExperiment() {
+    if (saving || selectedIds.length === 0) return;
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const updated = await experimentsApi.update(id, { selectedLearners: selectedIds });
+      setExperiment(updated);
+      setSelectedIds([...(updated.selectedLearners ?? [])]);
+      navigate(`/experiments/${id}/review`);
+    } catch (error) {
+      setFeedback({ variant: 'error', text: mapApiErrorMessage(error, t) });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const visibleLearners = appliedSearch
+    ? learners
+    : [...learners.filter((learner) => selectedIds.includes(learner.id)),
+      ...learners.filter((learner) => !selectedIds.includes(learner.id))];
+
   if (loadStatus === 'not_found') {
     return <NotFoundPage />;
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 border-b border-[#e2dfd6] pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="learner-selection-shell">
+      <div className="learner-reference-page">
+        <aside className="learner-reference-art" aria-hidden="true">
+          <span className="learner-orbit-ring learner-orbit-ring-outer" />
+          <span className="learner-orbit-ring learner-orbit-ring-middle" />
+          <span className="learner-orbit-ring learner-orbit-ring-inner" />
+          <span className="learner-orbit-planet learner-orbit-planet-large" />
+          <span className="learner-orbit-planet learner-orbit-planet-small" />
+          <span className="learner-orbit-star learner-orbit-star-one" />
+          <span className="learner-orbit-star learner-orbit-star-two" />
+        </aside>
+        <div className="learner-reference-content">
+          <ExperimentStepNav experimentId={id} activeStep={2} className="learner-stepper" />
+          <header className="learner-reference-heading">
+            <h1>{t.learners.pageTitle}</h1>
+            <p>{t.learners.pageSubtitle}</p>
+          </header>
+      <div className="learner-legacy-header flex flex-col gap-4 border-b border-[#e2dfd6] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <Link
             to={`/experiments/${id}`}
@@ -245,7 +284,54 @@ export function LearnerSelectionPage() {
         </div>
       ) : loadStatus === 'ready' ? (
         <>
-          <div className="flex flex-col gap-3 rounded-2xl border border-[#e2dfd6] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <section className="learner-reference-summary" aria-live="polite">
+            <div className="learner-selected-pill">
+              <Users aria-hidden="true" />
+              <strong>{t.learners.selectedSummary.replace('{count}', String(selectedIds.length))}</strong>
+            </div>
+            <span className="learner-summary-divider" aria-hidden="true" />
+            <div className="learner-selected-count">
+              <div>
+                <h2>{t.learners.selectedLearnersTitle}</h2>
+                <p>{t.learners.learnersCountLabel.replace('{count}', String(selectedIds.length))}</p>
+              </div>
+              <Users aria-hidden="true" />
+            </div>
+          </section>
+
+          <details className="learner-selection-tools">
+            <summary>{t.learners.moreTools}</summary>
+            <div className="learner-selection-tools-body">
+              <form onSubmit={handleSearchSubmit} className="learner-search-form">
+                <div className="learner-search-input-wrap">
+                  <Search aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder={t.learners.searchPlaceholder}
+                    aria-label={t.learners.searchPlaceholder}
+                  />
+                </div>
+                <button type="submit" disabled={listLoading}>{t.learners.searchAction}</button>
+                {appliedSearch ? (
+                  <button type="button" onClick={() => { setSearchInput(''); runSearch(''); }}>
+                    {t.learners.clearSearch}
+                  </button>
+                ) : null}
+              </form>
+              <button type="button" disabled={suggesting || loadStatus !== 'ready'} onClick={handleSuggestedGroup}>
+                <Sparkles aria-hidden="true" />
+                <span>{suggesting ? t.learners.suggesting : t.learners.suggestGroup}</span>
+              </button>
+              <button type="button" disabled={saving || loadStatus !== 'ready'} onClick={handleSaveSelection}>
+                <Save aria-hidden="true" />
+                <span>{saving ? t.learners.savingSelection : t.learners.saveSelection}</span>
+              </button>
+            </div>
+          </details>
+
+          <div className="learner-legacy-summary flex flex-col gap-3 rounded-2xl border border-[#e2dfd6] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
             <form onSubmit={handleSearchSubmit} className="flex flex-1 gap-2">
               <div className="relative flex-1 max-w-md">
                 <Search
@@ -332,8 +418,8 @@ export function LearnerSelectionPage() {
               </div>
             </section>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {learners.map((learner) => (
+            <div className="learner-reference-grid">
+              {visibleLearners.map((learner, index) => (
                 <LearnerProfileCard
                   key={learner.id}
                   learner={learner}
@@ -341,12 +427,34 @@ export function LearnerSelectionPage() {
                   disabled={saving}
                   onToggle={handleToggle}
                   onInspect={handleInspect}
+                  referenceStyle
+                  visualIndex={index}
                 />
               ))}
             </div>
           )}
+
+          {!listLoading && learners.length > 0 ? (
+            <>
+              <p className="learner-baseline-note">
+                <span aria-hidden="true">i</span>{t.learners.baselineNote}
+              </p>
+              <footer className="learner-reference-actions">
+                <Link to={`/experiments/${id}/explanations`} className="learner-back-button">
+                  <BackIcon aria-hidden="true" /><span>{t.learners.backToExplanations}</span>
+                </Link>
+                <button type="button" className="learner-review-button" disabled={saving || selectedIds.length === 0} onClick={handleReviewExperiment}>
+                  <span>{saving ? t.learners.savingSelection : t.learners.reviewExperiment}</span>
+                  <NextIcon aria-hidden="true" />
+                </button>
+              </footer>
+            </>
+          ) : null}
         </>
       ) : null}
+
+        </div>
+      </div>
 
       {inspectedState.open ? (
         <div

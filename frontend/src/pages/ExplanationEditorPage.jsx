@@ -2,22 +2,27 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Check,
+  Cog,
   Copy,
   FilePlus2,
+  FlaskConical,
+  Lightbulb,
   RefreshCw,
   Save,
   Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { aiApi } from '../api/ai.api.js';
 import { experimentsApi } from '../api/experiments.api.js';
 import { explanationsApi } from '../api/explanations.api.js';
 import { ApiError, mapApiErrorMessage } from '../api/client.js';
 import { AlertBanner } from '../components/AlertBanner.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
+import { ExperimentStepNav } from '../components/ExperimentStepNav.jsx';
 import { FormField } from '../components/FormField.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
@@ -52,6 +57,7 @@ function toEditorDraft(item) {
 
 export function ExplanationEditorPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { t, dir } = useLocale();
   const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
 
@@ -154,6 +160,15 @@ export function ExplanationEditorPage() {
     applySelection(targetId);
   }
 
+  function handleAddExplanation() {
+    if (!isDirty && selectedId !== 'new') {
+      applySelection('new');
+      return;
+    }
+    const addButton = document.getElementById('explanation-add-another');
+    addButton?.form?.requestSubmit(addButton);
+  }
+
   function updateField(name, value) {
     setDraft((prev) => ({ ...prev, [name]: value }));
     setIsDirty(true);
@@ -170,6 +185,12 @@ export function ExplanationEditorPage() {
   async function handleSave(event) {
     event.preventDefault();
     if (saving || isExperimentRunning) return;
+    const intent = event.nativeEvent.submitter?.value ?? 'save';
+
+    if (intent === 'add' && selectedId !== 'new' && !isDirty) {
+      applySelection('new');
+      return;
+    }
 
     const errors = {};
     if (!draft.title.trim()) {
@@ -205,20 +226,33 @@ export function ExplanationEditorPage() {
           (a, b) => a.sequence - b.sequence || a.createdAt.localeCompare(b.createdAt)
         );
         setExplanations(nextList);
-        setSelectedId(created.id);
-        setDraft(toEditorDraft(created));
-        setIsDirty(false);
-        setFeedback({ variant: 'success', text: t.explanations.savedSuccess });
+        if (intent === 'add') {
+          setSelectedId('new');
+          setDraft(emptyDraft(nextList.length));
+          setIsDirty(false);
+          setFeedback({ variant: 'success', text: t.explanations.savedSuccess });
+        } else {
+          setSelectedId(created.id);
+          setDraft(toEditorDraft(created));
+          setIsDirty(false);
+          setFeedback({ variant: 'success', text: t.explanations.savedSuccess });
+        }
       } else {
         const updated = await explanationsApi.update(selectedId, payload);
         const nextList = explanations
           .map((item) => (item.id === updated.id ? updated : item))
           .sort((a, b) => a.sequence - b.sequence || a.createdAt.localeCompare(b.createdAt));
         setExplanations(nextList);
-        setDraft(toEditorDraft(updated));
+        if (intent === 'add') {
+          setSelectedId('new');
+          setDraft(emptyDraft(nextList.length));
+        } else {
+          setDraft(toEditorDraft(updated));
+        }
         setIsDirty(false);
         setFeedback({ variant: 'success', text: t.explanations.savedSuccess });
       }
+      if (intent === 'next') navigate(`/experiments/${id}/learners`);
     } catch (error) {
       if (error instanceof ApiError && error.fields) {
         setFieldErrors(error.fields);
@@ -336,7 +370,29 @@ export function ExplanationEditorPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="explanation-reference-grid">
+      <aside className="explanation-reference-art" aria-hidden="true">
+        <div className="explanation-orbit">
+          <span className="explanation-orbit-ring explanation-orbit-ring-outer" />
+          <span className="explanation-orbit-ring explanation-orbit-ring-middle" />
+          <span className="explanation-orbit-ring explanation-orbit-ring-inner" />
+          <svg className="explanation-orbit-lines" viewBox="0 0 500 590" fill="none">
+            <path d="M158 142 C270 143 327 196 337 274" />
+            <path d="M104 335 C220 335 273 312 313 306" />
+            <path d="M179 506 C274 476 326 425 338 354" />
+            <circle cx="158" cy="142" r="8" />
+            <circle cx="104" cy="335" r="8" />
+            <circle cx="179" cy="506" r="8" />
+          </svg>
+          <span className="explanation-orbit-node explanation-orbit-book"><BookOpen /></span>
+          <span className="explanation-orbit-node explanation-orbit-flask"><FlaskConical /></span>
+          <span className="explanation-orbit-node explanation-orbit-cog"><Cog /></span>
+          <span className="explanation-orbit-core"><Lightbulb /></span>
+        </div>
+      </aside>
+      <div className="explanation-reference-content">
+      <ExperimentStepNav experimentId={id} activeStep={1} className="explanation-stepper" />
+      <div className="explanation-reference-body">
       <div className="flex flex-col gap-4 border-b border-[#e2dfd6] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <Link
@@ -356,7 +412,7 @@ export function ExplanationEditorPage() {
 
           {experiment ? (
             <p className="text-sm text-[#44575a]">
-              {experiment.title} · {experiment.concept}
+              {t.explanations.pageSubtitle}
             </p>
           ) : (
             <p className="text-sm text-[#44575a]">{t.explanations.pageSubtitle}</p>
@@ -397,7 +453,7 @@ export function ExplanationEditorPage() {
           <button
             type="button"
             disabled={isExperimentRunning}
-            onClick={() => requestSelection('new')}
+            onClick={handleAddExplanation}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0d5c57] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#094642] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FilePlus2 className="h-4 w-4" aria-hidden="true" />
@@ -493,13 +549,15 @@ export function ExplanationEditorPage() {
                 </p>
               </div>
             ) : (
-              <ul className="mt-3 space-y-1.5">
+              <ul className="mt-3 space-y-1.5" role="tablist" aria-label={t.explanations.listHeading.replace('{count}', String(explanations.length))}>
                 {explanations.map((item) => {
                   const isActive = selectedId === item.id;
                   return (
                     <li key={item.id}>
                       <button
                         type="button"
+                        role="tab"
+                        aria-selected={isActive}
                         onClick={() => requestSelection(item.id)}
                         className={[
                           'w-full rounded-xl border px-3.5 py-3 text-start transition-colors',
@@ -530,9 +588,9 @@ export function ExplanationEditorPage() {
 
                 {selectedId === 'new' ? (
                   <li>
-                    <div className="rounded-xl border border-[#0d5c57] bg-[#e6f2f0] px-3.5 py-3 text-start text-[#0b4743]">
+                    <div role="tab" aria-selected="true" className="rounded-xl border border-[#0d5c57] bg-[#e6f2f0] px-3.5 py-3 text-start text-[#0b4743]">
                       <p className="text-sm font-semibold">
-                        {draft.title.trim() || t.explanations.newDraftBadge}
+                        {draft.title.trim() || t.explanations.visualModelFallback}
                       </p>
                       <p className="mt-0.5 text-xs">{t.explanations.newDraftBadge}</p>
                     </div>
@@ -608,6 +666,7 @@ export function ExplanationEditorPage() {
                 label={t.explanations.fields.title}
                 value={draft.title}
                 onChange={(e) => updateField('title', e.target.value)}
+                placeholder={t.explanations.visualModelFallback}
                 error={fieldErrors.title}
                 required
                 disabled={saving || isExperimentRunning}
@@ -628,6 +687,7 @@ export function ExplanationEditorPage() {
                   id="explanation-content"
                   name="content"
                   rows={8}
+                  maxLength={25000}
                   value={draft.content}
                   onChange={(e) => updateField('content', e.target.value)}
                   required
@@ -642,6 +702,9 @@ export function ExplanationEditorPage() {
                       : 'border-[#c9c4b8] hover:border-[#8f8a7d] focus:border-[#0d5c57]',
                   ].join(' ')}
                 />
+                <div className="explanation-content-count" aria-live="polite">
+                  {draft.content.length}/25000
+                </div>
                 {fieldErrors.content ? (
                   <p
                     id="explanation-content-error"
@@ -653,6 +716,8 @@ export function ExplanationEditorPage() {
                 ) : null}
               </div>
 
+              <details className="explanation-additional-fields">
+                <summary>{t.explanations.moreDetails}</summary>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   id="explanation-teachingMethod"
@@ -702,15 +767,47 @@ export function ExplanationEditorPage() {
                 disabled={saving || isExperimentRunning}
                 error={fieldErrors.analogies}
               />
+              <div className="explanation-editor-tools">
+                <button type="button" disabled={isExperimentRunning || aiLoading || !experiment} onClick={handleSuggestAlternative}>
+                  <Sparkles aria-hidden="true" />
+                  <span>{aiLoading ? t.reports.recommendations.suggestingAlternative : t.reports.recommendations.suggestAlternative}</span>
+                </button>
+                {activeExplanation ? (
+                  <>
+                    <button type="button" disabled={isExperimentRunning || aiLoading} onClick={handleProposeImprovement}>
+                      <Sparkles aria-hidden="true" /><span>{t.reports.recommendations.requestProposal}</span>
+                    </button>
+                    <button type="button" disabled={duplicating || isExperimentRunning} onClick={handleDuplicate}>
+                      <Copy aria-hidden="true" /><span>{duplicating ? t.explanations.duplicating : t.explanations.duplicate}</span>
+                    </button>
+                    <button type="button" disabled={!canDeleteExplanation || deleting} onClick={() => setDeleteDialogOpen(true)}>
+                      <Trash2 aria-hidden="true" /><span>{deleting ? t.explanations.deleting : t.explanations.delete}</span>
+                    </button>
+                  </>
+                ) : null}
+              </div>
+              </details>
 
-              <div className="flex justify-end border-t border-[#e2dfd6] pt-4">
-                <button
-                  type="submit"
-                  disabled={saving || isExperimentRunning}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#0d5c57] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#094642] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Save className="h-4 w-4" aria-hidden="true" />
-                  <span>{saving ? t.explanations.saving : t.explanations.save}</span>
+              <button
+                type="submit"
+                id="explanation-add-another"
+                name="submitIntent"
+                value="add"
+                disabled={saving || isExperimentRunning}
+                className="explanation-add-another"
+              >
+                <FilePlus2 aria-hidden="true" />
+                <span>{t.explanations.addAnother}</span>
+              </button>
+
+              <div className="explanation-editor-actions">
+                <button type="submit" name="submitIntent" value="save" disabled={saving || isExperimentRunning} className="explanation-save-draft">
+                  <Save aria-hidden="true" />
+                  <span>{saving ? t.explanations.saving : t.explanations.saveDraft}</span>
+                </button>
+                <button type="submit" name="submitIntent" value="next" disabled={saving || isExperimentRunning} className="explanation-next-step">
+                  <span>{t.explanations.nextChooseLearners}</span>
+                  <ArrowRight aria-hidden="true" />
                 </button>
               </div>
             </form>
@@ -744,6 +841,8 @@ export function ExplanationEditorPage() {
         }}
         onCancel={() => setPendingSelectTarget(null)}
       />
+      </div>
+      </div>
     </div>
   );
 }

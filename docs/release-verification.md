@@ -27,7 +27,7 @@
 | 2 | Teacher can create and save an educational experiment | **Verified** | `phase2.test.js`, `phase2.test.jsx`, live `curl.exe` (`201`, draft resume, owner-scoped) |
 | 3 | Teacher can enter a concept and learning objectives | **Verified** | `phase2.test.js`, `phase2.test.jsx`, Zod validation enforced |
 | 4 | Teacher can add an unlimited number of explanations | **Verified** | `phase2.test.js` (12+ explanations verified with zero fixed cap), `phase2.test.jsx` |
-| 5 | Teacher can view virtual learners and their profiles | **Verified (Shape/UI); Content Blocked** | `phase3.test.js`, `phase3.test.jsx`, live `curl.exe`; canonical catalogue seeding remains blocked on missing `ressources/` |
+| 5 | Teacher can view virtual learners and their profiles | **Verified (UI + Development Catalogue)** | `phase3.test.js`, `phase3.test.jsx`; three product-owner-authorized fictional profiles seeded into the development database via `npm run seed:learners`; production catalogue still requires approved source records |
 | 6 | Teacher can select a group of learners | **Verified** | `phase3.test.js`, `phase3.test.jsx`, `POST /learners/suggested-group` + `PUT /experiments/:id` |
 | 7 | System preserves learner profile characteristics across experiments | **Verified** | `phase3.test.js`, `phase4.test.js` (read-only UI + immutable `learnerSnapshots`) |
 | 8 | System resets each learner to their baseline before testing a new explanation | **Verified** | `phase4.test.js` (`baselineReset: true`, `priorExplanationExposure: false`, single-explanation prompt isolation) |
@@ -52,7 +52,7 @@
 2. **Complete Node.js backend project (`backend/`):** Delivered (`45/45` tests, API + private worker).
 3. **Configured MongoDB Atlas database:** Mongoose schemas & indexes ready ([docs/database.md](database.md)); **live hosted Atlas cluster provisioning & backup drill pending environment owner**.
 4. **Functional Grok API integration:** Server-side `grok.adapter.js` + `ai-provider.service.js` verified with mocked HTTP/error tests; **live Grok staging smoke test pending staging `GROK_API_KEY`**.
-5. **Virtual learner management system:** Delivered; **canonical profile seeding pending `ressources/`**.
+5. **Virtual learner management system:** Delivered; three authorized fictional profiles available in the development database; production source catalogue remains pending `ressources/`.
 6. **Simulation and assessment engine:** Delivered (Stages 1–6, resumable crash-lease worker).
 7. **Analysis and recommendation system:** Delivered (Stage 7, `Reports`, proposal-only AI routes).
 8. **Responsive user interfaces:** Delivered (all 16 named pages, Arabic RTL + English LTR, accessible charts + tables).

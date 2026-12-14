@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyRound, RefreshCw } from 'lucide-react';
+import '../styles/profile.css';
+import { KeyRound, RefreshCw, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { usersApi } from '../api/users.api.js';
 import { ApiError, mapApiErrorMessage } from '../api/client.js';
@@ -13,7 +14,7 @@ const EDITABLE_FIELDS = ['fullName', 'subject', 'specialization', 'educationLeve
 
 export function ProfileSettingsPage() {
   const { t } = useLocale();
-  const { updateUser } = useAuth();
+  const { user, updateUser } = useAuth();
 
   const [loadStatus, setLoadStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
   const [loadError, setLoadError] = useState('');
@@ -120,19 +121,20 @@ export function ProfileSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="border-b border-[#e2dfd6] pb-5">
-        <h1 className="font-display text-2xl font-semibold text-[#142326] sm:text-3xl">
-          {t.profile.title}
-        </h1>
-        <p className="mt-1.5 text-sm text-[#44575a]">{t.profile.subtitle}</p>
-      </div>
+    <div className="profile-workspace">
+      <header className="profile-intro">
+        <span aria-hidden="true">{user?.fullName?.trim().at(0)?.toUpperCase() || <UserRound />}</span>
+        <div>
+          <h1>{t.profile.title}</h1>
+          <p>{t.profile.subtitle}</p>
+        </div>
+      </header>
 
       {loadStatus === 'loading' ? (
         <div
-          className="space-y-4 rounded-2xl border border-[#e2dfd6] bg-white p-6"
+          className="profile-panel space-y-4"
           role="status"
-          aria-label="Loading profile"
+          aria-label={t.profile.title}
         >
           <Skeleton className="h-11 w-full rounded-lg" />
           <Skeleton className="h-11 w-full rounded-lg" />
@@ -160,7 +162,7 @@ export function ProfileSettingsPage() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="space-y-5 rounded-2xl border border-[#e2dfd6] bg-white p-6 sm:p-8"
+          className="profile-panel space-y-5"
         >
           {saveSuccess ? (
             <AlertBanner variant="success">{t.profile.savedSuccess}</AlertBanner>
@@ -231,11 +233,12 @@ export function ProfileSettingsPage() {
             disabled={saving}
           />
 
-          <div className="flex justify-end pt-2">
+          <div className="profile-actions">
+            <Link to="/dashboard">{t.notFound.backDashboard}</Link>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-[#0d5c57] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#094642] disabled:cursor-not-allowed disabled:opacity-60"
+              className="profile-save"
             >
               {saving ? t.profile.saving : t.profile.save}
             </button>
@@ -245,23 +248,23 @@ export function ProfileSettingsPage() {
 
       <section
         aria-labelledby="account-recovery-heading"
-        className="rounded-2xl border border-[#e2dfd6] bg-white p-6"
+        className="profile-panel profile-security"
       >
         <div className="flex items-start gap-3">
-          <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-[#0d5c57]" aria-hidden="true" />
+          <KeyRound className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div className="space-y-2">
             <h2
               id="account-recovery-heading"
-              className="text-base font-semibold text-[#142326]"
+              className="text-base font-semibold"
             >
               {t.profile.accountSecurityTitle}
             </h2>
-            <p className="text-sm leading-relaxed text-[#44575a]">
+            <p className="text-sm leading-relaxed">
               {t.profile.accountSecurityBody}
             </p>
             <Link
               to="/forgot-password"
-              className="inline-block text-sm font-semibold text-[#0d5c57] hover:underline"
+              className="inline-block text-sm font-semibold hover:underline"
             >
               {t.profile.openRecovery}
             </Link>

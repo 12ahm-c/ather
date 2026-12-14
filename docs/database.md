@@ -30,7 +30,7 @@ VirtualLearners (*) ── (*) Experiments (selectedLearners references; snapsho
 ## 2. Core Collections (8 Required + 2 Auth Support)
 
 ### 2.1 `Users` (`backend/src/modules/users/user.model.js`)
-- **Fields:** `_id`, `fullName`, `email` (lowercased, trimmed), `passwordHash` (bcrypt, never returned in DTOs), `subject`, `specialization`, `educationLevel`, `createdAt`, `updatedAt`.
+- **Fields:** `_id`, `fullName`, `email` (lowercased, trimmed), `passwordHash` (bcrypt, never returned in DTOs), optional `subject`, `specialization`, and `educationLevel` (may be completed in profile settings), `createdAt`, `updatedAt`.
 - **Indexes:** `{ email: 1 }` (`unique: true`).
 
 ### 2.2 `AuthSessions` (`backend/src/modules/auth/auth-session.model.js`)

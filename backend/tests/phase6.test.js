@@ -289,7 +289,8 @@ describe('Phase 6 Backend — Stage 7 Analysis, Report Gating & Zero-AI Reads (P
     expect(report.learnerComparisons).toHaveLength(2);
     expect(report.insights.length).toBeGreaterThan(0);
     expect(report.recommendations.length).toBeGreaterThan(0);
-    expect(report.scientificCaveat).toMatch(/AI-supported educational simulations/i);
+    expect(report.scientificCaveat).toMatch(/deterministic mock provider/i);
+    expect(report.scientificCaveat).toMatch(/illustrative test data/i);
     expect(report.generatedAt).toBeTruthy();
 
     const resultsRes = await request(app)
@@ -298,7 +299,7 @@ describe('Phase 6 Backend — Stage 7 Analysis, Report Gating & Zero-AI Reads (P
     expect(resultsRes.status).toBe(200);
     expect(resultsRes.body.data.simulations).toHaveLength(4);
     expect(resultsRes.body.data.assessments).toHaveLength(4);
-    expect(resultsRes.body.data.scientificCaveat).toMatch(/AI-supported educational simulations/i);
+    expect(resultsRes.body.data.scientificCaveat).toBe(report.scientificCaveat);
 
     expect(aiCallCounter).toBe(callsBeforeReads);
 

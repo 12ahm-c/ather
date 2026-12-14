@@ -22,9 +22,6 @@ import { RegisterPage } from './pages/RegisterPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { RunStatusPage } from './pages/RunStatusPage.jsx';
 import { ResultsDashboardPage } from './pages/ResultsDashboardPage.jsx';
-import { ExplanationComparisonPage } from './pages/ExplanationComparisonPage.jsx';
-import { LearnerAnalysisPage } from './pages/LearnerAnalysisPage.jsx';
-import { RecommendationsPage } from './pages/RecommendationsPage.jsx';
 
 export function AppRoutes() {
   return (
@@ -54,10 +51,10 @@ export function AppRoutes() {
         <Route path="/experiments/:id/review" element={<ExperimentReviewPage />} />
         <Route path="/runs/:runId" element={<RunStatusPage />} />
         <Route path="/runs/:runId/results" element={<ResultsDashboardPage />} />
-        <Route path="/runs/:runId/comparison" element={<ExplanationComparisonPage />} />
-        <Route path="/runs/:runId/learners" element={<LearnerAnalysisPage />} />
-        <Route path="/runs/:runId/learners/:learnerId" element={<LearnerAnalysisPage />} />
-        <Route path="/runs/:runId/recommendations" element={<RecommendationsPage />} />
+        <Route path="/runs/:runId/comparison" element={<ResultsDashboardPage section="comparison" />} />
+        <Route path="/runs/:runId/learners" element={<ResultsDashboardPage section="learners" />} />
+        <Route path="/runs/:runId/learners/:learnerId" element={<ResultsDashboardPage section="learners" />} />
+        <Route path="/runs/:runId/recommendations" element={<ResultsDashboardPage section="recommendations" />} />
         <Route path="/history" element={<ExperimentHistoryPage />} />
       </Route>
 

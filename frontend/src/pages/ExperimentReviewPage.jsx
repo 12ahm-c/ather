@@ -3,10 +3,14 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
+  ChevronRight,
+  Lightbulb,
   Play,
   RefreshCw,
   ShieldCheck,
+  UsersRound,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { experimentsApi } from '../api/experiments.api.js';
@@ -17,6 +21,7 @@ import { ApiError, mapApiErrorMessage } from '../api/client.js';
 import { AlertBanner } from '../components/AlertBanner.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
+import { ExperimentStepNav } from '../components/ExperimentStepNav.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { NotFoundPage } from './NotFoundPage.jsx';
 
@@ -25,6 +30,7 @@ export function ExperimentReviewPage() {
   const { t, dir } = useLocale();
   const navigate = useNavigate();
   const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
+  const NextIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
 
   const [state, setState] = useState({
     status: 'loading', // 'loading' | 'ready' | 'not_found' | 'error'
@@ -120,7 +126,93 @@ export function ExperimentReviewPage() {
     !missingExplanations && !missingLearners && !state.hasUnavailableLearners;
 
   return (
-    <div className="space-y-6">
+    <div className="experiment-review-shell">
+      <aside className="experiment-review-art" aria-hidden="true">
+        <span className="review-art-ring review-art-ring-one" />
+        <span className="review-art-ring review-art-ring-two" />
+        <span className="review-art-ring review-art-three" />
+        <span className="review-art-orbit review-art-orbit-book"><BookOpen /></span>
+        <span className="review-art-orbit review-art-orbit-users"><UsersRound /></span>
+        <span className="review-art-orbit review-art-orbit-gear">⚙</span>
+        <span className="review-art-core"><Lightbulb aria-hidden="true" /></span>
+      </aside>
+      <div className="experiment-review-content">
+        <ExperimentStepNav experimentId={id} activeStep={3} className="review-stepper" />
+        <header className="review-reference-heading">
+          <h1>{t.review.pageTitle}</h1>
+        </header>
+
+        {state.status === 'loading' ? (
+          <div className="space-y-4" role="status" aria-label="Loading review">
+            <Skeleton className="h-48 w-full rounded-2xl" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
+          </div>
+        ) : null}
+        {state.status === 'error' ? (
+          <AlertBanner variant="error" title={t.review.loadError}>
+            <p>{state.error}</p>
+            <button type="button" onClick={loadReview} className="mt-2 underline">{t.dashboard.retry}</button>
+          </AlertBanner>
+        ) : null}
+        {startError ? <AlertBanner variant="error">{startError}</AlertBanner> : null}
+
+        {state.status === 'ready' && experiment ? (
+          <>
+            {!isConfigReady ? (
+              <div className="review-readiness-alert" role="alert">
+                <AlertCircle aria-hidden="true" />
+                <div>
+                  <strong>{t.review.readinessHeading}</strong>
+                  <ul>
+                    {missingExplanations ? <li>{t.review.missingExplanations}</li> : null}
+                    {missingLearners ? <li>{t.review.missingLearners}</li> : null}
+                    {state.hasUnavailableLearners ? <li>{t.review.unavailableLearners}</li> : null}
+                  </ul>
+                </div>
+              </div>
+            ) : null}
+            <section className="review-reference-cards" aria-label={t.review.pageTitle}>
+              <article className="review-reference-card">
+                <div className="review-reference-card-heading">
+                  <span><BookOpen aria-hidden="true" /></span><h2>{t.review.conceptCardTitle}</h2>
+                  <Link to={`/experiments/${id}/edit`} aria-label={t.experiments.backToDetails}><ChevronRight aria-hidden="true" /></Link>
+                </div>
+                <p className="review-reference-primary">{experiment.title}</p>
+                <p className="review-reference-secondary">{[experiment.subject, experiment.educationLevel].filter(Boolean).join('　·　')}</p>
+              </article>
+              <article className="review-reference-card">
+                <div className="review-reference-card-heading">
+                  <span><Play aria-hidden="true" /></span><h2>{t.review.explanationsCardTitle}</h2>
+                  <Link to={`/experiments/${id}/explanations`} aria-label={t.review.editExplanations}><ChevronRight aria-hidden="true" /></Link>
+                </div>
+                <p className="review-reference-primary">{t.review.explanationsReady.replace('{count}', String(state.explanations.length))}</p>
+                <p className="review-reference-secondary">{t.review.explanationsSummary.replace('{count}', String(state.explanations.length))}</p>
+              </article>
+              <article className="review-reference-card">
+                <div className="review-reference-card-heading">
+                  <span><UsersRound aria-hidden="true" /></span><h2>{t.review.learnersCardTitle}</h2>
+                  <Link to={`/experiments/${id}/learners`} aria-label={t.review.editLearners}><ChevronRight aria-hidden="true" /></Link>
+                </div>
+                <p className="review-reference-primary">{t.review.learnersReady.replace('{count}', String(state.selectedLearners.length))}</p>
+                <p className="review-reference-secondary review-selected-names">{state.selectedLearners.map((learner) => learner.name).join(' · ')}</p>
+              </article>
+            </section>
+            <div className="review-reference-notice">
+              <ShieldCheck aria-hidden="true" /><p>{t.review.snapshotNotice}</p>
+            </div>
+            <footer className="review-reference-actions">
+              <Link to={`/experiments/${id}/explanations`} className="review-back-button">
+                <BackIcon aria-hidden="true" /><span>{t.review.backToEdit}</span>
+              </Link>
+              <button type="button" className="review-run-button" disabled={starting || !isConfigReady} onClick={handleStartRun}>
+                <span>{starting ? t.review.startingRun : t.review.startRun}</span><NextIcon aria-hidden="true" />
+              </button>
+            </footer>
+          </>
+        ) : null}
+      </div>
+      <div className="review-legacy-content" aria-hidden="true">
+      <div className="space-y-6">
       <div className="flex flex-col gap-4 border-b border-[#e2dfd6] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <Link
@@ -286,6 +378,8 @@ export function ExperimentReviewPage() {
           </div>
         </>
       ) : null}
+      </div>
+      </div>
     </div>
   );
 }

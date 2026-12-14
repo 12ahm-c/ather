@@ -1,25 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Check, RefreshCw, Sparkles, X } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Check, LoaderCircle, Sparkles, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { aiApi } from '../api/ai.api.js';
 import { explanationsApi } from '../api/explanations.api.js';
-import { reportsApi } from '../api/reports.api.js';
-import { ApiError, mapApiErrorMessage } from '../api/client.js';
+import { mapApiErrorMessage } from '../api/client.js';
 import { AlertBanner } from '../components/AlertBanner.jsx';
-import { ReportShell } from '../components/ReportShell.jsx';
-import { Skeleton } from '../components/Skeleton.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
-import { NotFoundPage } from './NotFoundPage.jsx';
 
-export function RecommendationsPage() {
-  const { runId } = useParams();
+export function Recommendations({ report }) {
   const { t } = useLocale();
-
-  const [state, setState] = useState({
-    status: 'loading',
-    report: null,
-    error: '',
-  });
+  const feedback = useRef(null);
   const [guidanceByExp, setGuidanceByExp] = useState({});
   const [proposingExpId, setProposingExpId] = useState(null);
   const [proposalState, setProposalState] = useState(null); // { explanationId, explanationTitle, proposal }
@@ -27,27 +17,9 @@ export function RecommendationsPage() {
   const [savingApproval, setSavingApproval] = useState(false);
   const [approvedSuccess, setApprovedSuccess] = useState('');
 
-  const loadReport = useCallback(async () => {
-    setState({ status: 'loading', report: null, error: '' });
-    try {
-      const report = await reportsApi.getReport(runId);
-      setState({ status: 'ready', report, error: '' });
-    } catch (error) {
-      if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {
-        setState({ status: 'not_found', report: null, error: '' });
-        return;
-      }
-      if (error instanceof ApiError && error.code === 'RUN_NOT_COMPLETE') {
-        setState({ status: 'not_complete', report: null, error: '' });
-        return;
-      }
-      setState({ status: 'error', report: null, error: mapApiErrorMessage(error, t) });
-    }
-  }, [runId, t]);
-
   useEffect(() => {
-    loadReport();
-  }, [loadReport]);
+    if (proposalState || approvedSuccess || proposalError) feedback.current?.focus();
+  }, [proposalState, approvedSuccess, proposalError]);
 
   async function handleRequestProposal(explanationId, explanationTitle) {
     setProposingExpId(explanationId);
@@ -90,66 +62,16 @@ export function RecommendationsPage() {
     }
   }
 
-  if (state.status === 'not_found') return <NotFoundPage />;
-  if (state.status === 'not_complete') {
-    return (
-      <div className="mx-auto max-w-2xl">
-        <AlertBanner variant="info" title={t.reports.notCompleteTitle}>
-          <p>{t.reports.notCompleteBody}</p>
-          <div className="mt-3">
-            <Link
-              to={`/runs/${runId}`}
-              className="inline-flex items-center rounded-lg bg-[#0d5c57] px-3.5 py-2 text-xs font-semibold text-white"
-            >
-              {t.reports.backToProcessing}
-            </Link>
-          </div>
-        </AlertBanner>
-      </div>
-    );
-  }
-  if (state.status === 'error') {
-    return (
-      <AlertBanner
-        variant="error"
-        title={t.reports.loadError}
-        action={
-          <button
-            type="button"
-            onClick={loadReport}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#d69894] bg-white px-3 py-1.5 text-xs font-semibold text-[#7a1f1b]"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t.dashboard.retry}</span>
-          </button>
-        }
-      >
-        <p>{state.error}</p>
-      </AlertBanner>
-    );
-  }
-  if (state.status === 'loading' || !state.report) {
-    return <Skeleton className="h-80 w-full rounded-2xl" />;
-  }
-
-  const { report } = state;
-
   const priorityLabel = (priority) => {
     if (priority === 'high') return t.reports.recommendations.priorityHigh;
     if (priority === 'low') return t.reports.recommendations.priorityLow;
     return t.reports.recommendations.priorityMedium;
   };
+  const recommendations = report.recommendations ?? [];
 
   return (
-    <ReportShell report={report}>
-      <div className="space-y-5">
-        <div>
-          <h2 className="text-lg font-semibold text-[#142326]">
-            {t.reports.recommendations.heading}
-          </h2>
-          <p className="mt-1 text-sm text-[#44575a]">{t.reports.recommendations.subtitle}</p>
-        </div>
-
+      <div className="recommendations-reference-page">
+        <div tabIndex={-1} ref={feedback} className="proposal-feedback">
         {proposalError ? <AlertBanner variant="error">{proposalError}</AlertBanner> : null}
 
         {approvedSuccess ? (
@@ -244,38 +166,38 @@ export function RecommendationsPage() {
           </section>
         ) : null}
 
+        </div>
         {/* Persisted recommendations list */}
-        <div className="grid gap-4">
-          {(report.recommendations ?? []).map((rec, idx) => (
+        <div className="recommendations-reference-grid">
+          {recommendations.map((rec, idx) => (
             <article
               key={`${rec.explanationId ?? 'general'}-${idx}`}
-              className="space-y-3 rounded-2xl border border-[#e2dfd6] bg-white p-5"
+              className="recommendation-reference-card"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  {rec.explanationTitle ? (
-                    <p className="text-xs font-semibold text-[#0d5c57]">{rec.explanationTitle}</p>
-                  ) : null}
-                  <h3 className="text-base font-semibold text-[#142326]">{rec.title}</h3>
-                </div>
-                <span className="rounded-full border border-[#d8d3c8] bg-[#f6f5f0] px-2.5 py-0.5 text-xs font-medium text-[#354649]">
+              <span className="recommendation-number">{String(idx + 1).padStart(2, '0')}</span>
+              <div className="recommendation-card-heading">
+                {rec.explanationTitle ? <p>{rec.explanationTitle}</p> : null}
+                <h2>{rec.title}</h2>
+                <span>
                   {priorityLabel(rec.priority)}
                 </span>
               </div>
 
-              <p className="text-sm leading-relaxed text-[#142326]">{rec.action}</p>
-              <p className="text-xs leading-relaxed text-[#44575a]">{rec.rationale}</p>
+              <p className="recommendation-action">{rec.action}</p>
+              <p className="recommendation-rationale">{rec.rationale}</p>
 
               {rec.targetLearnerProfiles?.length > 0 ? (
-                <p className="text-xs text-[#5f7174]">
+                <p className="recommendation-target">
                   <span className="font-semibold">{t.reports.recommendations.targetProfiles}:</span>{' '}
                   {rec.targetLearnerProfiles.join(', ')}
                 </p>
               ) : null}
 
               {rec.explanationId ? (
-                <div className="space-y-2 border-t border-[#ebe8e0] pt-3">
-                  <label className="block text-xs font-medium text-[#44575a]">
+                <details className="recommendation-review-details" open={recommendations.length === 1}>
+                  <summary>{t.reports.recommendations.reviewSuggestion}</summary>
+                  <div className="recommendation-review-tools">
+                  <label>
                     {t.reports.recommendations.guidanceLabel}
                     <input
                       type="text"
@@ -287,30 +209,31 @@ export function RecommendationsPage() {
                         }))
                       }
                       placeholder={t.reports.recommendations.guidancePlaceholder}
-                      className="mt-1 block w-full rounded-lg border border-[#d0ccc0] bg-white px-3 py-2 text-sm text-[#142326]"
+                      className="recommendation-guidance-input"
                     />
                   </label>
                   <button
                     type="button"
-                    disabled={proposingExpId === rec.explanationId}
+                    disabled={Boolean(proposingExpId || proposalState || savingApproval)}
                     onClick={() =>
                       handleRequestProposal(rec.explanationId, rec.explanationTitle)
                     }
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#0d5c57] bg-white px-3.5 py-2 text-xs font-semibold text-[#0d5c57] hover:bg-[#e6f2f0] disabled:opacity-60"
+                    className="recommendation-proposal-button"
                   >
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    {proposingExpId === rec.explanationId ? <LoaderCircle className="ai-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
                     <span>
                       {proposingExpId === rec.explanationId
                         ? t.reports.recommendations.requestingProposal
                         : t.reports.recommendations.requestProposal}
                     </span>
                   </button>
-                </div>
+                  </div>
+                </details>
               ) : null}
             </article>
           ))}
         </div>
+        {recommendations.length === 0 ? <AlertBanner variant="info">{t.reports.recommendations.noRecommendations}</AlertBanner> : null}
       </div>
-    </ReportShell>
   );
 }

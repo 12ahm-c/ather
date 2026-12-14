@@ -1,100 +1,100 @@
-import { ArrowLeft, ArrowRight, FlaskConical, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  ChartNoAxesColumnIncreasing,
+  Lightbulb,
+  Play,
+  Settings,
+  UserRound,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { useLocale } from '../i18n/LocaleContext.jsx';
+
+function LearningDiagram() {
+  return (
+    <div className="landing-diagram" aria-hidden="true">
+      <div className="landing-orbit landing-orbit-outer" />
+      <div className="landing-orbit landing-orbit-middle" />
+      <div className="landing-orbit landing-orbit-inner" />
+      <svg className="landing-connections" viewBox="0 0 600 560" fill="none">
+        <path d="M147 129 C280 132 348 179 350 263" />
+        <path d="M117 305 C221 309 269 293 307 293" />
+        <path d="M178 468 C282 444 337 400 350 342" />
+        <circle cx="147" cy="129" r="8" />
+        <circle cx="117" cy="305" r="8" />
+        <circle cx="178" cy="468" r="8" />
+        <circle className="landing-star" cx="528" cy="178" r="3" />
+        <circle className="landing-star" cx="488" cy="485" r="3" />
+        <circle className="landing-star" cx="28" cy="299" r="3" />
+      </svg>
+      <div className="landing-node landing-node-user"><UserRound /></div>
+      <div className="landing-node landing-node-book"><BookOpen /></div>
+      <div className="landing-node landing-node-settings"><Settings /></div>
+      <div className="landing-core"><Lightbulb /></div>
+    </div>
+  );
+}
 
 export function LandingPage() {
-  const { t, dir } = useLocale();
   const { isAuthenticated } = useAuth();
-  const ArrowIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
+  const { dir } = useLocale();
+  const isArabic = dir === 'rtl';
+  const copy = isArabic
+    ? {
+        title: 'اختبر أسلوب شرحك قبل أن يصل إلى الصف.',
+        subtitle: 'قارن استجابات المتعلمين الافتراضيين لكل شرح، واكتشف لماذا ينجح أحدها أكثر.',
+        cta: isAuthenticated ? 'انتقل إلى لوحة التحكم' : 'ابدأ تجربة',
+        how: 'اكتشف كيف يعمل',
+        steps: ['أضف مفهوماً', 'اختبر الشروحات', 'افهم الأثر'],
+        caveat: 'تدعم محاكاة الذكاء الاصطناعي قرارات التدريس، لكنها لا تتنبأ باستجابة كل متعلم حقيقي.',
+      }
+    : {
+        title: 'Test your teaching before it reaches the classroom.',
+        subtitle: 'Compare how virtual learners respond to each explanation—and see why one works better.',
+        cta: isAuthenticated ? 'Go to your dashboard' : 'Start an experiment',
+        how: 'See how it works',
+        steps: ['Add a concept', 'Test explanations', 'Understand the impact'],
+        caveat: 'AI simulations support teaching decisions; they do not predict every real learner.',
+      };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-      <section className="grid gap-10 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-6 lg:col-span-7">
-          <h1 className="font-display text-3xl leading-tight font-semibold text-[#142326] sm:text-5xl sm:leading-[1.14]">
-            {t.landing.title}
-          </h1>
-
-          <p className="max-w-[65ch] text-base leading-relaxed text-[#44575a] sm:text-lg">
-            {t.landing.subtitle}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            {isAuthenticated ? (
-              <Link
-                to="/dashboard"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0d5c57] px-5 py-3 text-sm font-semibold text-white hover:bg-[#094642]"
-              >
-                <span>{t.landing.dashboardCta}</span>
-                <ArrowIcon className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#0d5c57] px-5 py-3 text-sm font-semibold text-white hover:bg-[#094642]"
-                >
-                  <span>{t.landing.primaryCta}</span>
-                  <ArrowIcon className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#c9c4b8] bg-white px-5 py-3 text-sm font-semibold text-[#142326] hover:border-[#8f8a7d] hover:bg-[#eeece4]"
-                >
-                  <span>{t.landing.secondaryCta}</span>
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-
-        <aside
-          aria-labelledby="workflow-heading"
-          className="rounded-2xl border border-[#e2dfd6] bg-white p-6 sm:p-7 lg:col-span-5"
-        >
-          <div className="flex items-center gap-2.5 border-b border-[#e2dfd6] pb-4">
-            <FlaskConical className="h-5 w-5 text-[#0d5c57]" aria-hidden="true" />
-            <h2 id="workflow-heading" className="text-base font-semibold text-[#142326]">
-              {t.landing.workflowTitle}
-            </h2>
-          </div>
-
-          <ol className="mt-5 space-y-5">
-            {t.landing.steps.map((step, index) => (
-              <li key={step.title} className="flex gap-3.5">
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e6f2f0] text-xs font-semibold text-[#0b4743] tabular-nums"
-                >
-                  {index + 1}
-                </span>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-semibold text-[#142326]">{step.title}</h3>
-                  <p className="text-sm leading-relaxed text-[#44575a]">{step.description}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </aside>
-      </section>
-
-      <section
-        aria-labelledby="caveat-heading"
-        className="mt-12 rounded-2xl border border-[#e2dfd6] bg-[#eeece4] px-6 py-5"
-      >
-        <div className="flex items-start gap-3">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#0d5c57]" aria-hidden="true" />
-          <div className="space-y-1">
-            <h2 id="caveat-heading" className="text-sm font-semibold text-[#142326]">
-              {t.landing.caveatTitle}
-            </h2>
-            <p className="max-w-[75ch] text-sm leading-relaxed text-[#44575a]">
-              {t.landing.caveatBody}
-            </p>
+    <div className="landing-page">
+      <section className="landing-hero" aria-labelledby="landing-title">
+        <LearningDiagram />
+        <div className="landing-copy">
+          <h1 id="landing-title">{copy.title}</h1>
+          <p className="landing-subtitle">{copy.subtitle}</p>
+          <div className="landing-actions">
+            <Link className="landing-primary" to={isAuthenticated ? '/dashboard' : '/register'}>
+              <span>{copy.cta}</span>
+              <ArrowRight aria-hidden="true" />
+            </Link>
+            <a className="landing-secondary" href="#how-it-works">{copy.how}</a>
           </div>
         </div>
       </section>
+
+      <section className="landing-process" id="how-it-works" aria-label="How it works">
+        <div className="landing-step">
+          <span className="landing-step-icon"><ChartNoAxesColumnIncreasing /></span>
+          <span>{copy.steps[0]}</span>
+        </div>
+        <span className="landing-step-connector" aria-hidden="true"><i /><ArrowRight /><i /></span>
+        <div className="landing-step">
+          <span className="landing-step-icon"><Play /></span>
+          <span>{copy.steps[1]}</span>
+        </div>
+        <span className="landing-step-connector" aria-hidden="true"><i /><ArrowRight /><i /></span>
+        <div className="landing-step">
+          <span className="landing-step-icon"><Lightbulb /></span>
+          <span>{copy.steps[2]}</span>
+        </div>
+      </section>
+
+      <p className="landing-caveat" id="about-ather">
+        {copy.caveat}
+      </p>
     </div>
   );
 }

@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/server.js",
+    "seed:learners": "node scripts/seed-learners.js",
     "start": "node src/server.js",
     "worker": "node src/worker.js",
     "worker:dev": "node --watch src/worker.js",

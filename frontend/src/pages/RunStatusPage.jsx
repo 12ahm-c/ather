@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
+  BookOpen,
+  ChartNoAxesColumnIncreasing,
+  ClipboardList,
   CheckCircle2,
   Circle,
-  FlaskConical,
-  LoaderCircle,
+  CircleDot,
   RefreshCw,
   RotateCcw,
-  WifiOff,
+  Settings,
 } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { experimentsApi } from '../api/experiments.api.js';
 import { runsApi } from '../api/runs.api.js';
+import '../styles/report.css';
 import { ApiError, mapApiErrorMessage } from '../api/client.js';
 import { AlertBanner } from '../components/AlertBanner.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
-import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { NotFoundPage } from './NotFoundPage.jsx';
 
@@ -29,40 +29,13 @@ const ACTIVE_RUN_STATUSES = new Set([
   'Analyzing',
 ]);
 
-const PIPELINE_STAGES = [
-  'Ready',
-  'Initializing',
-  'Simulating',
-  'Assessing',
-  'Analyzing',
-  'Completed',
-];
-
 const DEFAULT_POLL_INTERVAL_MS = 3000;
 const MAX_BACKOFF_MS = 30000;
-
-function getStageVisualState(stageKey, run) {
-  const currentIdx = PIPELINE_STAGES.indexOf(run.currentStage);
-  const stageIdx = PIPELINE_STAGES.indexOf(stageKey);
-
-  if (run.status === 'Completed') {
-    return 'done';
-  }
-  if (run.status === 'Failed') {
-    if (stageIdx < currentIdx) return 'done';
-    if (stageIdx === currentIdx) return 'failed';
-    return 'pending';
-  }
-  if (stageIdx < currentIdx) return 'done';
-  if (stageIdx === currentIdx) return 'active';
-  return 'pending';
-}
 
 export function RunStatusPage({ pollIntervalMs = DEFAULT_POLL_INTERVAL_MS }) {
   const { runId } = useParams();
   const location = useLocation();
-  const { t, dir, locale } = useLocale();
-  const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
+  const { t } = useLocale();
 
   const initialExperimentTitle = location.state?.experimentTitle ?? '';
 
@@ -304,253 +277,93 @@ export function RunStatusPage({ pollIntervalMs = DEFAULT_POLL_INTERVAL_MS }) {
     ? t.runs.stageDescriptions?.[run.currentStage] ?? ''
     : '';
 
-  const formatDate = (value) =>
-    value
-      ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA' : 'en-US', {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        }).format(new Date(value))
-      : '—';
+  const referenceStages = [
+    { label: t.runs.stageConcept, stage: 'Initializing', Icon: BookOpen },
+    { label: t.runs.stageSimulation, stage: 'Simulating', Icon: Settings },
+    { label: t.runs.stageAssessment, stage: 'Assessing', Icon: ClipboardList },
+    { label: t.runs.stageAnalysis, stage: 'Analyzing', Icon: ChartNoAxesColumnIncreasing },
+  ];
+
+  const referenceStageState = (stage) => {
+    if (!run || run.status === 'Ready') return 'waiting';
+    if (run.status === 'Completed') return 'done';
+    const order = ['Initializing', 'Simulating', 'Assessing', 'Analyzing'];
+    const currentIndex = order.indexOf(run.currentStage);
+    const stageIndex = order.indexOf(stage);
+    if (run.status === 'Failed') {
+      if (stageIndex < currentIndex) return 'done';
+      if (stageIndex === currentIndex) return 'failed';
+      return 'waiting';
+    }
+    if (stageIndex < currentIndex) return 'done';
+    if (stageIndex === currentIndex) return 'active';
+    return 'waiting';
+  };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-col gap-4 border-b border-[#e2dfd6] pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-2">
-          <Link
-            to={run ? `/experiments/${run.experimentId}` : '/dashboard'}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0d5c57] hover:underline"
-          >
-            <BackIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {run ? t.experiments.backToDetails : t.placeholders.backToDashboard}
-            </span>
-          </Link>
-          <h1 className="font-display text-2xl font-semibold text-[#142326] sm:text-3xl">
-            {t.runs.pageTitle}
-          </h1>
-          <p className="text-sm text-[#44575a]">{t.runs.pageSubtitle}</p>
-        </div>
+    <div className="run-status-shell live-run">
 
-        {run ? (
-          <button
-            type="button"
-            disabled={refreshing}
-            onClick={() => loadRunStatus({ silent: true })}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9c4b8] bg-white px-3.5 py-2 text-sm font-medium text-[#142326] hover:bg-[#f6f5f0] disabled:opacity-60"
-          >
-            <RefreshCw
-              className={`h-4 w-4 text-[#44575a] ${refreshing ? 'motion-safe:animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            <span>{refreshing ? t.runs.refreshing : t.runs.refreshStatus}</span>
-          </button>
-        ) : null}
-      </div>
-
-      {state.status === 'error' ? (
-        <AlertBanner
-          variant="error"
-          title={t.runs.loadError}
-          action={
-            <button
-              type="button"
-              onClick={() => loadRunStatus()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#d69894] bg-white px-3 py-1.5 text-xs font-semibold text-[#7a1f1b]"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t.dashboard.retry}</span>
-            </button>
-          }
-        >
+      <div className="run-status-reference">
+        {state.status === 'loading' ? <Skeleton className="mx-auto h-[500px] max-w-4xl rounded-2xl" /> : null}
+        {state.status === 'error' ? <AlertBanner variant="error" title={t.runs.loadError}
+          action={<button type="button" onClick={() => loadRunStatus()}>{t.dashboard.retry}</button>}>
           <p>{state.error}</p>
-        </AlertBanner>
-      ) : null}
-
-      {reconnecting && run ? (
-        <AlertBanner
-          variant="warning"
-          title={t.runs.reconnectingTitle}
-          action={
-            <button
-              type="button"
-              onClick={() => loadRunStatus({ silent: true })}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#d8b48a] bg-white px-3 py-1.5 text-xs font-semibold text-[#6b3609]"
-            >
-              <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t.runs.refreshStatus}</span>
-            </button>
-          }
-        >
-          <p>{t.runs.reconnectingBody}</p>
-        </AlertBanner>
-      ) : null}
-
-      {state.status === 'loading' ? (
-        <Skeleton className="h-64 w-full rounded-2xl" />
-      ) : run ? (
-        <section
-          aria-live="polite"
-          className="space-y-6 rounded-2xl border border-[#e2dfd6] bg-white p-6 sm:p-8"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e2dfd6] pb-4">
-            <div className="space-y-1">
-              {experimentTitle ? (
-                <p className="text-xs font-medium text-[#5f7174]">
-                  {t.runs.experimentLabel}:{' '}
-                  <span className="font-semibold text-[#142326]">{experimentTitle}</span>
-                </p>
-              ) : null}
-              <div className="flex items-center gap-2.5">
-                <FlaskConical className="h-5 w-5 text-[#0d5c57]" aria-hidden="true" />
-                <h2 className="text-base font-semibold text-[#142326] tabular-nums">
-                  {t.runs.runNumberLabel}: #{run.runNumber}
-                </h2>
+        </AlertBanner> : null}
+        {run ? (
+          <>
+            <header className="run-reference-heading">
+              <span className="run-kicker">{t.runs.pageTitle}</span>
+              <h1 dir="auto">{experimentTitle || t.runs.experimentInProgress}</h1>
+              <div className="run-counts">
+                <span>{t.runs.runNumberLabel}: #{run.runNumber}</span>
+                <span>{t.runs.explanationsLabel} <b>{run.explanationCount}</b></span>
+                <span>{t.runs.learnersLabel} <b>{run.learnerCount}</b></span>
+              </div>
+            </header>
+            <div role="status" className={`run-live-panel ${isActive && !reconnecting ? 'is-live' : ''} ${isFailed ? 'has-error' : ''}`}>
+              <span className="run-beacon" aria-hidden="true">
+                {reconnecting ? <RefreshCw /> : isActive ? <Settings /> : isFailed ? <AlertTriangle /> : <CheckCircle2 />}
+              </span>
+              <div>
+                <h2>{reconnecting ? t.runs.reconnectingTitle : isActive ? t.runs.processing : t.statuses[run.status]}</h2>
+                <p>{reconnecting ? t.runs.reconnectingBody : isFailed ? run.error || t.errors.INTERNAL : stageDescription}</p>
               </div>
             </div>
-            <StatusBadge status={run.status} />
-          </div>
-
-          {/* Factual current stage summary — zero fabricated percentage progress */}
-          <div className="rounded-xl border border-[#e2dfd6] bg-[#faf9f5] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#5f7174]">
-                {t.runs.stageDescriptionLabel}
-              </span>
-              <span className="text-xs font-semibold text-[#0d5c57]">
-                {t.statuses[run.currentStage] ?? run.currentStage}
-              </span>
-            </div>
-            {stageDescription ? (
-              <p className="mt-1.5 text-sm leading-relaxed text-[#2c3e41]">{stageDescription}</p>
-            ) : null}
-          </div>
-
-          {/* Key persisted run metrics */}
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl bg-[#f6f5f0] p-4">
-              <dt className="text-xs font-medium text-[#5f7174]">{t.runs.stageLabel}</dt>
-              <dd className="mt-1 text-base font-semibold text-[#142326]">
-                {t.statuses[run.currentStage] ?? run.currentStage}
-              </dd>
-            </div>
-
-            <div className="rounded-xl bg-[#f6f5f0] p-4">
-              <dt className="text-xs font-medium text-[#5f7174]">{t.runs.startedAtLabel}</dt>
-              <dd className="mt-1 text-sm font-semibold text-[#142326] tabular-nums">
-                {formatDate(run.startedAt)}
-              </dd>
-            </div>
-
-            <div className="rounded-xl bg-[#f6f5f0] p-4">
-              <dt className="text-xs font-medium text-[#5f7174]">{t.runs.explanationsLabel}</dt>
-              <dd className="mt-1 text-2xl font-semibold text-[#142326] tabular-nums">
-                {run.explanationCount}
-              </dd>
-            </div>
-
-            <div className="rounded-xl bg-[#f6f5f0] p-4">
-              <dt className="text-xs font-medium text-[#5f7174]">{t.runs.learnersLabel}</dt>
-              <dd className="mt-1 text-2xl font-semibold text-[#142326] tabular-nums">
-                {run.learnerCount}
-              </dd>
-            </div>
-          </dl>
-
-          {/* Non-color-only stage pipeline */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-[#5f7174]">
-              {t.runs.stagePipelineHeading}
-            </h3>
-            <ol className="grid gap-2 sm:grid-cols-3">
-              {PIPELINE_STAGES.map((stageKey) => {
-                const visual = getStageVisualState(stageKey, run);
-                const styles =
-                  visual === 'done'
-                    ? 'border-[#b7dec9] bg-[#eef8f2] text-[#114a30]'
-                    : visual === 'active'
-                      ? 'border-[#0d5c57] bg-[#e6f2f0] text-[#0b4743] font-semibold'
-                      : visual === 'failed'
-                        ? 'border-[#e8b8b5] bg-[#fdeceb] text-[#8a231e] font-semibold'
-                        : 'border-[#e2dfd6] bg-[#faf9f5] text-[#5f7174]';
-
+            <section className="run-reference-stage-list" aria-label={t.runs.stagePipelineHeading}>
+              {referenceStages.map(({ label, stage, Icon }) => {
+                const visual = referenceStageState(stage);
                 return (
-                  <li
-                    key={stageKey}
-                    aria-current={visual === 'active' ? 'step' : undefined}
-                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${styles}`}
-                  >
-                    {visual === 'done' ? (
-                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    ) : visual === 'active' ? (
-                      <LoaderCircle
-                        className="h-4 w-4 shrink-0 motion-safe:animate-spin"
-                        aria-hidden="true"
-                      />
-                    ) : visual === 'failed' ? (
-                      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <Circle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    )}
-                    <span>{t.statuses[stageKey] ?? stageKey}</span>
-                  </li>
+                  <div className={`run-reference-stage is-${visual}`} key={label} aria-current={visual === 'active' ? 'step' : undefined}>
+                    <span className="run-reference-stage-icon">
+                      {visual === 'failed' ? <AlertTriangle aria-hidden="true" /> : <Icon aria-hidden="true" />}
+                    </span>
+                    <span className="run-reference-stage-label">{label}</span>
+                    <span className="run-reference-stage-status">
+                      {visual === 'done' ? <CheckCircle2 aria-hidden="true" /> : visual === 'active' ? <CircleDot aria-hidden="true" /> : visual === 'failed' ? <AlertTriangle aria-hidden="true" /> : <Circle aria-hidden="true" />}
+                      <span>{visual === 'done' ? t.runs.stageCompleted : visual === 'active' ? t.runs.stageInProgress : visual === 'failed' ? t.runs.stageFailed : t.runs.waiting}</span>
+                    </span>
+                  </div>
                 );
               })}
-            </ol>
-          </div>
-
-          {/* Failed state with safe error summary & resumable Retry action */}
-          {isFailed ? (
-            <div className="space-y-3">
-              <AlertBanner variant="error" title={t.statuses.Failed}>
-                <p>{run.error || t.errors.INTERNAL}</p>
-                <p className="mt-1.5 text-xs opacity-90">{t.runs.retrySavedWorkNote}</p>
-              </AlertBanner>
-
-              {retryError ? (
-                <AlertBanner variant="error" title={t.runs.retryError}>
-                  <p>{retryError}</p>
-                </AlertBanner>
-              ) : null}
-
-              <div>
-                <button
-                  type="button"
-                  disabled={retrying}
-                  onClick={handleRetryRun}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#0d5c57] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#094743] disabled:opacity-60"
-                >
-                  <RotateCcw
-                    className={`h-4 w-4 ${retrying ? 'motion-safe:animate-spin' : ''}`}
-                    aria-hidden="true"
-                  />
-                  <span>{retrying ? t.runs.retryingRun : t.runs.retryRun}</span>
-                </button>
-              </div>
-            </div>
-          ) : null}
-
-          {isActive ? (
-            <AlertBanner variant="info">
-              <p>{t.runs.pollingActiveNote}</p>
-              <p className="mt-1 text-xs opacity-90">{t.runs.processingGatingNote}</p>
-            </AlertBanner>
-          ) : null}
-
-          {isCompleted ? (
-            <AlertBanner variant="success" title={t.runs.completedNoticeTitle}>
-              <p>{t.runs.completedNoticeBody}</p>
-              <div className="mt-3">
-                <Link
-                  to={`/runs/${run.id}/results`}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0d5c57] px-4 py-2 text-xs font-semibold text-white hover:bg-[#094743]"
-                >
-                  {t.runs.viewResultsReport}
-                </Link>
-              </div>
-            </AlertBanner>
-          ) : null}
-        </section>
-      ) : null}
+            </section>
+            <p className="run-reference-footnote">
+              {isCompleted ? t.runs.completedNoticeBody : isFailed ? t.runs.retrySavedWorkNote : t.runs.processingGatingNote}
+            </p>
+            {retryError ? <AlertBanner variant="error" title={t.runs.retryError}><p>{retryError}</p></AlertBanner> : null}
+            {isFailed ? (
+              <button type="button" className="run-reference-retry" disabled={retrying} onClick={handleRetryRun}>
+                <RotateCcw aria-hidden="true" className={retrying ? 'ai-spin' : ''} />
+                <span>{retrying ? t.runs.retryingRun : t.runs.retryRun}</span>
+              </button>
+            ) : null}
+            {isCompleted ? <Link to={`/runs/${run.id}/results`} className="run-reference-retry run-report-link">{t.runs.viewResultsReport}</Link> : null}
+            <button type="button" className="run-reference-refresh" disabled={refreshing} onClick={() => loadRunStatus({ silent: true })}>
+              <RefreshCw aria-hidden="true" className={refreshing ? 'ai-spin' : ''} />
+              <span>{t.runs.refreshStatus}</span>
+            </button>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }

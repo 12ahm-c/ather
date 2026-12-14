@@ -87,10 +87,10 @@ describe('Phase 1 Frontend — Public Entry, RTL & Protected Routes (P1-TEST-04)
 
   it('redirects unauthenticated users from /dashboard and /profile to /login', async () => {
     renderApp({ initialEntries: ['/dashboard'], locale: 'en' });
-    expect(await screen.findByRole('heading', { name: 'Sign in to Ather' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
 
     renderApp({ initialEntries: ['/profile'], locale: 'en' });
-    expect(await screen.findAllByRole('heading', { name: 'Sign in to Ather' })).toBeTruthy();
+    expect(await screen.findAllByRole('heading', { name: 'Welcome back' })).toBeTruthy();
   });
 });
 
@@ -112,12 +112,14 @@ describe('Phase 1 Frontend — Register, Login & Recovery', () => {
     await user.type(screen.getByLabelText(/Full name/), MOCK_TEACHER.fullName);
     await user.type(screen.getByLabelText(/Email address/), MOCK_TEACHER.email);
     await user.type(screen.getByLabelText(/^Password/), 'StrongPass123!');
-    await user.type(screen.getByLabelText(/Subject taught/), MOCK_TEACHER.subject);
-    await user.type(screen.getByLabelText(/Education level/), MOCK_TEACHER.educationLevel);
-    await user.type(screen.getByLabelText(/Specialization/), MOCK_TEACHER.specialization);
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(await screen.findByText(/already exists/)).toBeInTheDocument();
+    expect(authApi.register).toHaveBeenCalledWith({
+      fullName: MOCK_TEACHER.fullName,
+      email: MOCK_TEACHER.email,
+      password: 'StrongPass123!',
+    });
 
     // Retry succeeds without auto-login
     authApi.register.mockResolvedValueOnce({ user: MOCK_TEACHER });
@@ -167,11 +169,10 @@ describe('Phase 1 Frontend — Register, Login & Recovery', () => {
 });
 
 describe('Phase 1 Frontend — Dashboard Data, Profile Settings & Sign Out', () => {
-  it('renders derived counts and recent experiments from GET /experiments', async () => {
+  it('renders active and recent experiments from GET /experiments', async () => {
     setStoredCredential('active-token');
     authApi.me.mockResolvedValueOnce(MOCK_TEACHER);
-    experimentsApi.list
-      .mockResolvedValueOnce({
+    experimentsApi.list.mockResolvedValueOnce({
         items: [
           {
             id: 'exp-1',
@@ -184,18 +185,14 @@ describe('Phase 1 Frontend — Dashboard Data, Profile Settings & Sign Out', () 
             updatedAt: '2026-12-13T12:00:00.000Z',
           },
         ],
-        meta: { page: 1, limit: 5, total: 3 },
-      })
-      .mockResolvedValueOnce({ items: [], meta: { page: 1, limit: 1, total: 1 } })
-      .mockResolvedValueOnce({ items: [], meta: { page: 1, limit: 1, total: 0 } });
+        meta: { page: 1, limit: 20, total: 1 },
+      });
 
     renderApp({ initialEntries: ['/dashboard'], locale: 'en' });
 
     expect(await screen.findByText('Synthetic Optics Comparison')).toBeInTheDocument();
-    // 1 completed, 2 in-progress, 3 total
-    expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Experiments' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Recent experiments' })).toBeInTheDocument();
   });
 
   it('loads and updates teacher profile while keeping email read-only, then signs out cleanly', async () => {
@@ -231,6 +228,6 @@ describe('Phase 1 Frontend — Dashboard Data, Profile Settings & Sign Out', () 
     await waitFor(() => {
       expect(getStoredCredential()).toBeNull();
     });
-    expect(await screen.findByRole('heading', { name: 'Sign in to Ather' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 });

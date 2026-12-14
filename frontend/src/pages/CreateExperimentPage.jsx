@@ -1,27 +1,27 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { experimentsApi } from '../api/experiments.api.js';
 import { ApiError, mapApiErrorMessage } from '../api/client.js';
 import { ExperimentForm } from '../components/ExperimentForm.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 
 export function CreateExperimentPage() {
-  const { t, dir } = useLocale();
+  const { t } = useLocale();
   const navigate = useNavigate();
-  const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
 
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState('');
   const [serverFieldErrors, setServerFieldErrors] = useState({});
 
-  async function handleCreate(payload) {
+  async function handleCreate(payload, { intent } = {}) {
     setSubmitting(true);
     setServerError('');
     setServerFieldErrors({});
     try {
       const created = await experimentsApi.create(payload);
-      navigate(`/experiments/${created.id}`, {
+      navigate(intent === 'next'
+        ? `/experiments/${created.id}/explanations`
+        : `/experiments/${created.id}`, {
         replace: true,
         state: { created: true },
       });
@@ -36,22 +36,24 @@ export function CreateExperimentPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="space-y-2 border-b border-[#e2dfd6] pb-5">
-        <Link
-          to="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0d5c57] hover:underline"
-        >
-          <BackIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t.placeholders.backToDashboard}</span>
-        </Link>
-        <h1 className="font-display text-2xl font-semibold text-[#142326] sm:text-3xl">
+    <div className="concept-page">
+      <nav className="concept-stepper" aria-label={t.experiments.stepProgress}>
+        {t.experiments.steps.map((step, index) => (
+          <div className={`concept-step${index === 0 ? ' is-current' : ''}`} key={step} aria-current={index === 0 ? 'step' : undefined}>
+            <span className="concept-step-number">{index + 1}</span>
+            <span className="concept-step-label">{step}</span>
+          </div>
+        ))}
+      </nav>
+
+      <div className="concept-heading">
+        <h1>
           {t.experiments.createTitle}
         </h1>
-        <p className="text-sm leading-relaxed text-[#44575a]">{t.experiments.createSubtitle}</p>
+        <p>{t.experiments.createSubtitle}</p>
       </div>
 
-      <div className="rounded-2xl border border-[#e2dfd6] bg-white p-6 sm:p-8">
+      <div className="concept-form-container">
         <ExperimentForm
           submitLabel={t.experiments.createSubmit}
           submittingLabel={t.experiments.createSubmitting}
@@ -59,7 +61,7 @@ export function CreateExperimentPage() {
           serverError={serverError}
           serverFieldErrors={serverFieldErrors}
           onSubmit={handleCreate}
-          onCancel={() => navigate('/dashboard')}
+          conceptStep
         />
       </div>
     </div>

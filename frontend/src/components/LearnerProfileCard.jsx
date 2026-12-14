@@ -1,4 +1,4 @@
-import { CheckSquare, Eye, Square, User } from 'lucide-react';
+import { CheckCircle2, CheckSquare, Eye, Layers, Square, Triangle, User } from 'lucide-react';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 
 export function LearnerProfileCard({
@@ -7,8 +7,50 @@ export function LearnerProfileCard({
   disabled = false,
   onToggle,
   onInspect,
+  referenceStyle = false,
+  visualIndex = 0,
 }) {
   const { t } = useLocale();
+
+  if (referenceStyle) {
+    const characterShapes = { maya: 'triangle', omar: 'layers', lian: 'sphere' };
+    const visualType = characterShapes[learner.name?.trim().toLowerCase()] ?? ['triangle', 'layers', 'sphere'][visualIndex % 3];
+    return (
+      <article className={`learner-reference-card${selected ? ' is-selected' : ''}`}>
+        <button
+          type="button"
+          className="learner-reference-select"
+          aria-pressed={selected}
+          aria-label={`${selected ? t.learners.removeLearner : t.learners.selectLearner}: ${learner.name}`}
+          disabled={disabled}
+          onClick={() => onToggle?.(learner.id)}
+        >
+          <span className="learner-reference-check">
+            {selected ? <CheckCircle2 aria-hidden="true" /> : <span aria-hidden="true" />}
+          </span>
+          <span className={`learner-reference-avatar is-${visualType}`} aria-hidden="true">
+            {visualType === 'triangle' ? <Triangle /> : null}
+            {visualType === 'layers' ? <Layers /> : null}
+            {visualType === 'sphere' ? <span /> : null}
+          </span>
+          <span className="learner-reference-name">{learner.name}</span>
+          <span className="learner-reference-description">
+            {learner.description || learner.cognitiveProfile || learner.initialKnowledge || ''}
+          </span>
+        </button>
+        {onInspect ? (
+          <button
+            type="button"
+            className="learner-reference-inspect"
+            aria-label={`${t.learners.viewProfile}: ${learner.name}`}
+            onClick={() => onInspect(learner.id)}
+          >
+            <Eye aria-hidden="true" />
+          </button>
+        ) : null}
+      </article>
+    );
+  }
 
   return (
     <article

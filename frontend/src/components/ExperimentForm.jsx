@@ -15,6 +15,7 @@ export function ExperimentForm({
   serverFieldErrors = {},
   onSubmit,
   onCancel,
+  conceptStep = false,
 }) {
   const { t } = useLocale();
   const [values, setValues] = useState(() => ({
@@ -115,7 +116,7 @@ export function ExperimentForm({
       description: values.description.trim(),
       learningObjectives: cleanedObjectives,
       prerequisites: cleanedPrerequisites,
-    });
+    }, { intent: event.nativeEvent.submitter?.value ?? 'save' });
   }
 
   const errorKeys = [...TEXT_FIELDS, 'learningObjectives', 'prerequisites'].filter(
@@ -123,10 +124,24 @@ export function ExperimentForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate className={conceptStep ? 'concept-form' : 'space-y-6'}>
       {serverError ? (
-        <AlertBanner variant="error" title={serverError}>
-          {errorKeys.length > 0 ? (
+        <div className={conceptStep ? 'concept-form-alert' : ''}>
+          <AlertBanner variant="error" title={serverError}>
+            {errorKeys.length > 0 ? (
+              <ul className="mt-1 list-disc space-y-0.5 ps-5 text-xs">
+                {errorKeys.map((key) => (
+                  <li key={key}>
+                    {t.experiments.fields[key]}: {mergedErrors[key]}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </AlertBanner>
+        </div>
+      ) : errorKeys.length > 0 ? (
+        <div className={conceptStep ? 'concept-form-alert' : ''}>
+          <AlertBanner variant="error" title={t.errors.summaryHeading}>
             <ul className="mt-1 list-disc space-y-0.5 ps-5 text-xs">
               {errorKeys.map((key) => (
                 <li key={key}>
@@ -134,18 +149,8 @@ export function ExperimentForm({
                 </li>
               ))}
             </ul>
-          ) : null}
-        </AlertBanner>
-      ) : errorKeys.length > 0 ? (
-        <AlertBanner variant="error" title={t.errors.summaryHeading}>
-          <ul className="mt-1 list-disc space-y-0.5 ps-5 text-xs">
-            {errorKeys.map((key) => (
-              <li key={key}>
-                {t.experiments.fields[key]}: {mergedErrors[key]}
-              </li>
-            ))}
-          </ul>
-        </AlertBanner>
+          </AlertBanner>
+        </div>
       ) : null}
 
       <FormField
@@ -153,6 +158,8 @@ export function ExperimentForm({
         id="experiment-title"
         name="title"
         label={t.experiments.fields.title}
+        className={conceptStep ? 'concept-title-field' : ''}
+        placeholder={conceptStep ? t.experiments.placeholders.title : undefined}
         value={values.title}
         onChange={handleTextChange}
         error={mergedErrors.title}
@@ -160,12 +167,14 @@ export function ExperimentForm({
         disabled={submitting}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={`grid gap-4 sm:grid-cols-2 ${conceptStep ? 'concept-subject-level' : ''}`}>
         <FormField
           ref={(el) => (fieldRefs.current.subject = el)}
           id="experiment-subject"
           name="subject"
           label={t.experiments.fields.subject}
+          className={conceptStep ? 'concept-subject-field' : ''}
+          placeholder={conceptStep ? t.experiments.placeholders.subject : undefined}
           value={values.subject}
           onChange={handleTextChange}
           error={mergedErrors.subject}
@@ -178,6 +187,8 @@ export function ExperimentForm({
           id="experiment-educationLevel"
           name="educationLevel"
           label={t.experiments.fields.educationLevel}
+          className={conceptStep ? 'concept-level-field' : ''}
+          placeholder={conceptStep ? t.experiments.placeholders.educationLevel : undefined}
           value={values.educationLevel}
           onChange={handleTextChange}
           error={mergedErrors.educationLevel}
@@ -191,6 +202,8 @@ export function ExperimentForm({
         id="experiment-concept"
         name="concept"
         label={t.experiments.fields.concept}
+        className={conceptStep ? 'concept-topic-field' : ''}
+        placeholder={conceptStep ? t.experiments.placeholders.concept : undefined}
         value={values.concept}
         onChange={handleTextChange}
         error={mergedErrors.concept}
@@ -198,46 +211,9 @@ export function ExperimentForm({
         disabled={submitting}
       />
 
-      <div className="space-y-1.5">
-        <label htmlFor="experiment-description" className="block text-sm font-medium text-[#142326]">
-          {t.experiments.fields.description}
-          <span className="ms-1 text-[#b3322c]" aria-hidden="true">
-            *
-          </span>
-        </label>
-        <textarea
-          ref={(el) => (fieldRefs.current.description = el)}
-          id="experiment-description"
-          name="description"
-          rows={4}
-          value={values.description}
-          onChange={handleTextChange}
-          required
-          disabled={submitting}
-          aria-invalid={Boolean(mergedErrors.description)}
-          aria-describedby={mergedErrors.description ? 'experiment-description-error' : undefined}
-          className={[
-            'block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#142326] transition-colors',
-            'placeholder:text-[#5f7174] disabled:cursor-not-allowed disabled:bg-[#eeece4]',
-            mergedErrors.description
-              ? 'border-[#b3322c] focus:border-[#b3322c]'
-              : 'border-[#c9c4b8] hover:border-[#8f8a7d] focus:border-[#0d5c57]',
-          ].join(' ')}
-        />
-        {mergedErrors.description ? (
-          <p
-            id="experiment-description-error"
-            role="alert"
-            className="text-xs font-medium text-[#b3322c]"
-          >
-            {mergedErrors.description}
-          </p>
-        ) : null}
-      </div>
-
       <StringListField
         idPrefix="experiment-objectives"
-        label={t.experiments.fields.learningObjectives}
+        label={conceptStep ? t.experiments.fields.learningObjective : t.experiments.fields.learningObjectives}
         items={values.learningObjectives}
         onChange={handleObjectivesChange}
         addLabel={t.experiments.addObjective}
@@ -247,9 +223,58 @@ export function ExperimentForm({
         minItems={1}
         disabled={submitting}
         error={mergedErrors.learningObjectives}
+        multiline={conceptStep}
+        className={conceptStep ? 'concept-objectives' : ''}
       />
 
-      <StringListField
+      <div className={`space-y-1.5 ${conceptStep ? 'concept-description-field' : ''}`}>
+        <label htmlFor="experiment-description" className="block text-sm font-medium text-[#142326]">
+          {t.experiments.fields.description}
+          <span className="ms-1 text-[#b3322c]" aria-hidden="true">*</span>
+        </label>
+        <textarea
+          ref={(el) => (fieldRefs.current.description = el)}
+          id="experiment-description"
+          name="description"
+          rows={conceptStep ? 2 : 4}
+          value={values.description}
+          onChange={handleTextChange}
+          required
+          disabled={submitting}
+          aria-invalid={Boolean(mergedErrors.description)}
+          aria-describedby={mergedErrors.description ? 'experiment-description-error' : undefined}
+          className={[
+            'block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#142326] transition-colors',
+            conceptStep ? 'concept-textarea' : '',
+            'placeholder:text-[#5f7174] disabled:cursor-not-allowed disabled:bg-[#eeece4]',
+            mergedErrors.description
+              ? 'border-[#b3322c] focus:border-[#b3322c]'
+              : 'border-[#c9c4b8] hover:border-[#8f8a7d] focus:border-[#0d5c57]',
+          ].join(' ')}
+        />
+        {mergedErrors.description ? (
+          <p id="experiment-description-error" role="alert" className="text-xs font-medium text-[#b3322c]">
+            {mergedErrors.description}
+          </p>
+        ) : null}
+      </div>
+
+      {conceptStep ? <details className="concept-prerequisites">
+        <summary>{t.experiments.fields.prerequisites}</summary>
+        <StringListField
+          idPrefix="experiment-prerequisites"
+          label={t.experiments.fields.prerequisites}
+          hint={t.experiments.prerequisitesHint}
+          items={values.prerequisites}
+          onChange={handlePrerequisitesChange}
+          addLabel={t.experiments.addPrerequisite}
+          removeLabel={t.experiments.removeItem}
+          itemPlaceholder={t.experiments.prerequisitePlaceholder}
+          minItems={0}
+          disabled={submitting}
+          error={mergedErrors.prerequisites}
+        />
+      </details> : <StringListField
         idPrefix="experiment-prerequisites"
         label={t.experiments.fields.prerequisites}
         hint={t.experiments.prerequisitesHint}
@@ -261,9 +286,9 @@ export function ExperimentForm({
         minItems={0}
         disabled={submitting}
         error={mergedErrors.prerequisites}
-      />
+      />}
 
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#e2dfd6] pt-5">
+      <div className={conceptStep ? 'concept-form-actions' : 'flex flex-wrap items-center justify-end gap-3 border-t border-[#e2dfd6] pt-5'}>
         {onCancel ? (
           <button
             type="button"
@@ -274,13 +299,25 @@ export function ExperimentForm({
             {t.experiments.cancel}
           </button>
         ) : null}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-lg bg-[#0d5c57] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#094642] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {submitting ? submittingLabel : submitLabel}
-        </button>
+        {conceptStep ? (
+          <>
+            <button type="submit" name="submitIntent" value="save" disabled={submitting} className="concept-save-draft">
+              {t.experiments.saveDraft}
+            </button>
+            <button type="submit" name="submitIntent" value="next" disabled={submitting} className="concept-next-step">
+              <span>{submitting ? submittingLabel : t.experiments.nextExplanations}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </>
+        ) : (
+          <button
+            type="submit"
+            disabled={submitting}
+            className="rounded-lg bg-[#0d5c57] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#094642] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? submittingLabel : submitLabel}
+          </button>
+        )}
       </div>
     </form>
   );

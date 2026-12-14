@@ -131,13 +131,15 @@ These DTOs describe API-facing data. The server may include additional read-only
   "id": "ObjectId",
   "fullName": "Teacher name",
   "email": "teacher@example.test",
-  "subject": "Subject",
-  "specialization": "Specialization",
-  "educationLevel": "Education level",
+  "subject": "Subject (optional)",
+  "specialization": "Specialization (optional)",
+  "educationLevel": "Education level (optional)",
   "createdAt": "2026-12-13T12:00:00.000Z",
   "updatedAt": "2026-12-13T12:00:00.000Z"
 }
 ```
+
+`subject`, `specialization`, and `educationLevel` are optional teacher profile properties and may be omitted when unset.
 
 ### 2.2 Virtual learner DTO
 
@@ -235,14 +237,11 @@ Request:
 {
   "fullName": "Teacher name",
   "email": "teacher@example.test",
-  "password": "plaintext supplied over HTTPS",
-  "subject": "Subject taught",
-  "specialization": "Specialization",
-  "educationLevel": "Education level"
+  "password": "plaintext supplied over HTTPS"
 }
 ```
 
-All listed profile fields are required by the account/profile definition. Password is hashed before storage and is never returned.
+`fullName`, `email`, and `password` are required. `subject`, `specialization`, and `educationLevel` may be supplied optionally for compatibility, but the registration form does not request them. Password is hashed before storage and is never returned. Optional profile fields may be completed later through profile settings.
 
 **Success:** `201 Created`, `data: { "user": <Teacher DTO> }`. The teacher can then authenticate through the login endpoint; registration does not assume an automatic login.
 

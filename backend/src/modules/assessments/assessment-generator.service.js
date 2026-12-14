@@ -12,7 +12,7 @@ import {
   assessmentGenerationOutputSchema,
 } from './assessment.schemas.js';
 
-export const ASSESSMENT_GENERATION_PROMPT_VERSION = 'stage4-assessment-generation-v1';
+export const ASSESSMENT_GENERATION_PROMPT_VERSION = 'stage4-assessment-generation-v2';
 const ASSESSMENT_GENERATION_TEMPERATURE = 0.2;
 
 function buildStage4Prompts(experimentSnapshot, explanationSnapshots, conceptAnalysis) {
@@ -21,8 +21,8 @@ function buildStage4Prompts(experimentSnapshot, explanationSnapshots, conceptAna
     'Generate standardized, comparable assessment sets for every explanation snapshot.',
     'Rules:',
     '1. Every explanation set MUST measure the same shared learningObjectives and evaluationCriteria.',
-    '2. Every explanation set MUST have the EXACT same number of questions (at least 6) and the EXACT same difficulty distribution across foundational, intermediate, and transfer.',
-    `3. Every explanation set MUST cover all six assessment types: ${ASSESSMENT_QUESTION_TYPES.join(', ')}.`,
+    '2. Write exactly six concise questions per explanation. Use foundational for questions 1-2, intermediate for 3-4 and transfer for 5-6. Keep expectedFocus to one short sentence.',
+    `3. Use each type exactly once per set, in this order: ${ASSESSMENT_QUESTION_TYPES.join(', ')}.`,
     '4. Use equivalent parallel phrasing per explanation to reduce recall bias without making one explanation easier than another.',
     '5. Return strictly valid JSON with no extra text:',
     '{',

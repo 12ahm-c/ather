@@ -95,6 +95,8 @@ describe('Phase 4 Frontend — Simulation Processing UI, Polling, Reconnect & Re
     });
 
     // Zero fabricated completion percentage and zero premature final report links
+    expect(screen.getByRole('status')).toHaveClass('is-live');
+    expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     expect(screen.queryByText(/View report/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Final results and reports remain withheld/i)).toBeInTheDocument();
@@ -123,6 +125,7 @@ describe('Phase 4 Frontend — Simulation Processing UI, Polling, Reconnect & Re
 
     // Wait for transient network error banner while persisted run details remain visible
     expect(await screen.findByText('Connection interrupted')).toBeInTheDocument();
+    expect(screen.getByRole('status')).not.toHaveClass('is-live');
     expect(screen.getByText('Run number: #2')).toBeInTheDocument();
 
     // Hide tab -> polling pauses

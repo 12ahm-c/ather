@@ -68,6 +68,33 @@ export const assessmentGradingOutputSchema = z.object({
   }),
 });
 
+// Constrain generation on providers supporting strict JSON Schema.
+// Zod remains authoritative for bounds and non-empty strings.
+function requiredObject(properties) {
+  return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false };
+}
+
+const text = { type: 'string' };
+const strings = { type: 'array', items: text };
+export const gradingJsonSchema = requiredObject({
+  scores: requiredObject({
+    ...Object.fromEntries(Object.keys(assessmentGradingOutputSchema.shape.scores.shape)
+      .filter(name => name !== 'perQuestion').map(name => [name, { type: 'number' }])),
+    perQuestion: {
+      type: 'array',
+      items: requiredObject({
+        questionId: text,
+        score: { type: 'number' },
+        correctness: { type: 'string', enum: perQuestionGradeSchema.shape.correctness.options },
+        rationale: text,
+      }),
+    },
+  }),
+  feedback: requiredObject({
+    summary: text, strengths: strings, weaknesses: strings, misconceptionNotes: strings, groundedRationale: text,
+  }),
+});
+
 export function computeDifficultyDistribution(questions) {
   const counts = { foundational: 0, intermediate: 0, transfer: 0 };
   for (const q of questions) {

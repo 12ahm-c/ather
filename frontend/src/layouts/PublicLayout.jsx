@@ -1,11 +1,80 @@
 import { FlaskConical, Globe } from 'lucide-react';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { AtherMark } from '../components/AtherMark.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 
 export function PublicLayout() {
-  const { t, toggleLocale } = useLocale();
+  const { t, toggleLocale, dir } = useLocale();
   const { isAuthenticated } = useAuth();
+  const pathname = useLocation().pathname;
+  const isLanding = pathname === '/';
+  const isAuthPage = ['/register', '/login'].includes(pathname);
+  const isArabic = dir === 'rtl';
+
+  if (isLanding) {
+    return (
+      <div className="landing-shell">
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-lg focus:bg-cyan-300 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-950">
+          {t.skipToContent}
+        </a>
+        <header className="landing-header">
+          <div className="landing-header-inner">
+            <Link to="/" className="landing-brand" aria-label="Ather home">
+              <AtherMark className="landing-brand-mark" />
+              <span>ATHER</span>
+            </Link>
+            <nav className="landing-nav" aria-label="Primary">
+              <a href="#how-it-works">{isArabic ? 'كيف يعمل' : 'How it works'}</a>
+              <a href="#about-ather">{isArabic ? 'عن أثر' : 'About Ather'}</a>
+            </nav>
+            <div className="landing-account-nav">
+              <button type="button" onClick={toggleLocale} aria-label={t.langSwitchAria} className="landing-language">
+                <Globe aria-hidden="true" /><span>{t.langSwitch}</span>
+              </button>
+              {isAuthenticated ? (
+                <Link to="/dashboard" className="landing-signin">{isArabic ? 'لوحة التحكم' : 'Dashboard'}</Link>
+              ) : (
+                <Link to="/login" className="landing-signin">{isArabic ? 'تسجيل الدخول' : 'Sign in'}</Link>
+              )}
+              <Link to={isAuthenticated ? '/dashboard' : '/register'} className="landing-create">
+                {isAuthenticated
+                  ? (isArabic ? 'افتح مساحة العمل' : 'Open workspace')
+                  : (isArabic ? 'إنشاء حساب' : 'Create account')}
+              </Link>
+            </div>
+          </div>
+        </header>
+        <main id="main-content" className="landing-main"><Outlet /></main>
+      </div>
+    );
+  }
+
+  if (isAuthPage) {
+    return (
+      <div className="auth-shell">
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-lg focus:bg-cyan-300 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-950">
+          {t.skipToContent}
+        </a>
+        <header className="auth-header">
+          <Link to="/" className="landing-brand" aria-label={isArabic ? 'الصفحة الرئيسية لأثر' : 'Ather home'}>
+            <AtherMark className="landing-brand-mark" /><span>ATHER</span>
+          </Link>
+          <div className="auth-header-prompt">
+            <span>{pathname === '/register'
+              ? (isArabic ? 'لديك حساب بالفعل؟' : 'Already have an account?')
+              : (isArabic ? 'جديد على أثر؟' : 'New to Ather?')}</span>
+            <Link to={pathname === '/register' ? '/login' : '/register'}>
+              {pathname === '/register'
+                ? (isArabic ? 'تسجيل الدخول' : 'Sign in')
+                : (isArabic ? 'إنشاء حساب' : 'Create account')}
+            </Link>
+          </div>
+        </header>
+        <main id="main-content" className="auth-main"><Outlet /></main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f6f5f0] text-[#142326]">

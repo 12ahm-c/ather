@@ -41,7 +41,20 @@ function isTransientFailure(error) {
   );
 }
 
-export function createGrokAdapter({
+export function createGrokAdapter(options = {}) {
+  return createChatAdapter({ ...options, provider: 'grok' });
+}
+
+export function createGroqAdapter(options = {}) {
+  return createChatAdapter({
+    ...options,
+    provider: 'groq',
+    baseUrl: 'https://api.groq.com/openai/v1',
+  });
+}
+
+function createChatAdapter({
+  provider,
   apiKey,
   model,
   baseUrl = 'https://api.x.ai/v1',
@@ -53,7 +66,7 @@ export function createGrokAdapter({
 } = {}) {
   const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
 
-  async function callOnce({ systemPrompt, userPrompt, temperature, maxTokens }) {
+  async function callOnce({ systemPrompt, userPrompt, temperature, maxTokens, jsonSchema }) {
     if (!apiKey) {
       throw aiProviderUnavailableError('AI provider credentials are not configured on the server.');
     }
@@ -71,8 +84,13 @@ export function createGrokAdapter({
         body: JSON.stringify({
           model,
           temperature,
-          max_tokens: maxTokens,
-          response_format: { type: 'json_object' },
+          ...(provider === 'groq' ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens }),
+          ...(provider === 'groq' && model.startsWith('openai/gpt-oss-')
+            ? { reasoning_effort: 'low', include_reasoning: false }
+            : {}),
+          response_format: provider === 'groq' && jsonSchema && /^openai\/gpt-oss-(20|120)b$/.test(model)
+            ? { type: 'json_schema', json_schema: { name: 'response', strict: true, schema: jsonSchema } }
+            : { type: 'json_object' },
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
@@ -82,7 +100,12 @@ export function createGrokAdapter({
       });
 
       if (response.status === 429) {
-        throw rateLimitedError('AI provider usage limit reached. Please retry later.');
+        const error = rateLimitedError('AI provider usage limit reached. Please retry later.');
+        const seconds = Number(response.headers?.get('retry-after'));
+        if (provider === 'groq' && Number.isFinite(seconds) && seconds > 0) {
+          error.retryAfterMs = Math.ceil(seconds * 1000);
+        }
+        throw error;
       }
       if (response.status === 401 || response.status === 403) {
         throw aiProviderUnavailableError('AI provider authentication is unavailable.');
@@ -110,7 +133,7 @@ export function createGrokAdapter({
       return {
         data: parsed,
         metadata: {
-          provider: 'grok',
+          provider,
           model: typeof body?.model === 'string' && body.model ? body.model : model,
           generationSettings: {
             temperature,
@@ -137,9 +160,9 @@ export function createGrokAdapter({
   }
 
   return {
-    providerName: 'grok',
+    providerName: provider,
     modelName: model,
-    async generateJson({ systemPrompt, userPrompt, temperature = 0.2, maxTokens = maxOutputTokens }) {
+    async generateJson({ systemPrompt, userPrompt, temperature = 0.2, maxTokens = maxOutputTokens, jsonSchema }) {
       const effectiveMaxTokens = Math.min(maxTokens, maxOutputTokens);
       let attempt = 0;
 
@@ -150,12 +173,15 @@ export function createGrokAdapter({
             userPrompt,
             temperature,
             maxTokens: effectiveMaxTokens,
+            jsonSchema,
           });
         } catch (error) {
           if (attempt < maxRetries && isTransientFailure(error)) {
             attempt += 1;
             const backoffMs = Math.min(200 * 2 ** (attempt - 1), 2000);
-            await sleepImpl(backoffMs);
+            // Long quota resets should return to the caller instead of blocking the worker.
+            if (error.retryAfterMs > 60000) throw error;
+            await sleepImpl(Math.max(backoffMs, error.retryAfterMs ?? 0));
             continue;
           }
           throw error;

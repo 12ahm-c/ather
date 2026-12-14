@@ -634,9 +634,9 @@ Data must be organized into the following MongoDB collections.
 - `fullName`
 - `email`
 - `passwordHash`
-- `subject`
-- `specialization`
-- `educationLevel`
+- `subject` (optional; may be completed in profile settings)
+- `specialization` (optional; may be completed in profile settings)
+- `educationLevel` (optional; may be completed in profile settings)
 - `createdAt`
 - `updatedAt`
 

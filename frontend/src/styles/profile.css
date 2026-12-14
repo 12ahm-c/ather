@@ -1,0 +1,40 @@
+.profile-workspace {
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(260px,1fr);
+  gap:24px;
+  align-items:start;
+  max-width:1040px;
+  margin:12px auto 40px;
+  color:#f2f7ff;
+  overflow-wrap:anywhere;
+}
+.profile-intro {grid-column:1/-1;display:flex;align-items:center;gap:18px}
+.profile-intro > span {
+  display:grid;place-items:center;flex:none;width:66px;height:66px;border-radius:50%;
+  background:#0c4059;border:1px solid #1596b5;color:#28e3ed;font-size:28px;font-weight:650;
+}
+.profile-intro h1 {font-size:clamp(25px,3vw,36px);font-weight:700;line-height:1.25}
+.profile-intro p,.profile-security p,.profile-panel [id$="-hint"] {color:#a1bed8}
+.profile-intro p {margin-top:6px;font-size:15px}
+.profile-panel {padding:clamp(18px,2.5vw,30px);border:1px solid #1c5270;border-radius:16px;background:#09283f}
+.profile-panel label {color:#e0ecfa}
+.profile-panel input {color:#f4f8ff;background:#051c30;border-color:#285676;min-height:46px}
+.profile-panel input:read-only {color:#a4c3dc;background:#0b2235}
+.profile-panel input:focus {outline:2px solid #29dfe9;outline-offset:2px}
+.profile-panel input[aria-invalid=true] {border-color:#ff9b95}
+.profile-panel [id$="-error"],.profile-panel label span {color:#ffa29a}
+.profile-actions {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #23506a;padding-top:20px}
+.profile-actions a,.profile-save {display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:10px 16px;min-height:44px;font-size:14px;font-weight:650;border-radius:9px}
+.profile-actions a {border:1px solid #336483;color:#cee3f4}
+.profile-actions a:hover {border-color:#29dfe9}
+.profile-save {background:#29dfe9;color:#031929;cursor:pointer}
+.profile-save:hover {background:#70f0f5}
+.profile-save:disabled {opacity:.6;cursor:wait}
+.profile-security svg,.profile-security a,.teacher-dashboard-user[aria-current=page] {color:#29dfe9}
+.profile-security a {padding-block:8px}
+@media(max-width:800px) {
+  .profile-workspace {grid-template-columns:minmax(0,1fr);gap:16px}
+  .profile-intro > span {width:50px;height:50px;font-size:22px}
+  .profile-intro {gap:12px}
+  .profile-actions > * {flex:1 0 auto}
+}

@@ -1,97 +1,65 @@
-import { ArrowLeft, ArrowRight, BarChart3, Award, Sparkles, Users } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Award, Lightbulb, UsersRound, ArrowDown } from 'lucide-react';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { SimulationCaveatBanner } from './SimulationCaveatBanner.jsx';
+import { ExplanationComparison } from '../pages/ExplanationComparisonPage.jsx';
+import { LearnerAnalysis } from '../pages/LearnerAnalysisPage.jsx';
+import { Recommendations } from '../pages/RecommendationsPage.jsx';
+import '../styles/report.css';
 
-export function ReportShell({ report, children }) {
-  const { t, dir, locale } = useLocale();
-  const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
-  const firstLearnerId = report?.learnerComparisons?.[0]?.learnerId ?? '';
+export function ReportShell({ report, section, learnerId }) {
+  const { t, locale } = useLocale();
+  const labels = t.reports;
+  const summary = report.overallResults;
+  const findings = [...new Set([...(summary.keyFindings ?? []), ...(report.insights ?? [])])];
+  const date = report.generatedAt && new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(report.generatedAt));
 
-  const formattedDate = report?.generatedAt
-    ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA' : 'en-US', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }).format(new Date(report.generatedAt))
-    : '—';
-
-  const tabs = [
-    {
-      to: `/runs/${report.runId}/results`,
-      label: t.reports.tabs.dashboard,
-      Icon: Award,
-    },
-    {
-      to: `/runs/${report.runId}/comparison`,
-      label: t.reports.tabs.comparison,
-      Icon: BarChart3,
-    },
-    {
-      to: firstLearnerId
-        ? `/runs/${report.runId}/learners/${firstLearnerId}`
-        : `/runs/${report.runId}/learners`,
-      label: t.reports.tabs.learners,
-      Icon: Users,
-    },
-    {
-      to: `/runs/${report.runId}/recommendations`,
-      label: t.reports.tabs.recommendations,
-      Icon: Sparkles,
-    },
-  ];
+  useEffect(() => {
+    const target = section || window.location.hash.slice(1);
+    if (['learners', 'recommendations', 'comparison'].includes(target)) {
+      const element = document.getElementById(target);
+      if (target === 'learners' && element) element.open = true;
+      element?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [section, learnerId]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 border-b border-[#e2dfd6] pb-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link
-            to={`/experiments/${report.experimentId}`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0d5c57] hover:underline"
-          >
-            <BackIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t.experiments.backToDetails}</span>
-          </Link>
-
-          <span className="rounded-full border border-[#b7dec9] bg-[#e8f5ee] px-3 py-0.5 text-xs font-semibold text-[#114a30] tabular-nums">
-            {t.reports.runBadge.replace('{number}', String(report.runNumber))}
-          </span>
+    <div className="report-shell unified-report">
+      <header className="report-intro">
+        <div>
+          <p>{labels.resultsOverview} · {labels.runBadge.replace('{number}', report.runNumber)} · {date}</p>
+          <h1 dir="auto">{report.experimentTitle}</h1>
+          <p>{[report.subject, report.educationLevel, labels.aiSimulation,
+            labels.summary.explanationsTested + ' ' + summary.explanationsTested,
+            labels.summary.learnersParticipated + ' ' + summary.learnersParticipated].filter(Boolean).join(' · ')}</p>
         </div>
-
-        <div className="space-y-1">
-          <h1 className="font-display text-2xl font-semibold text-[#142326] sm:text-3xl">
-            {report.experimentTitle}
-          </h1>
-          <p className="text-sm text-[#44575a]">
-            {report.subject} · {report.educationLevel} · {report.concept}
-          </p>
-          <p className="text-xs text-[#5f7174]">
-            {t.reports.generatedAt.replace('{date}', formattedDate)}
-          </p>
-        </div>
-
-        <nav aria-label="Report sections" className="flex flex-wrap gap-2 pt-1">
-          {tabs.map(({ to, label, Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-medium transition ${
-                  isActive
-                    ? 'border-[#0d5c57] bg-[#0d5c57] text-white'
-                    : 'border-[#d8d3c8] bg-white text-[#2c3e41] hover:bg-[#f6f5f0]'
-                }`
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
+        <nav aria-label={labels.reportNavigation}>
+          <a href="#learners" onClick={() => { document.getElementById('learners').open = true; }}>{labels.tabs.learners}<ArrowDown /></a>
+          <a href="#recommendations">{labels.tabs.recommendations}<ArrowDown /></a>
         </nav>
+      </header>
+      <div className="report-top">
+        <section className="result-highlight report-surface">
+          <h2><Award aria-hidden="true" />{labels.summary.bestExplanation}</h2>
+          <strong dir="auto">{summary.bestExplanationTitle || '—'}</strong>
+          <h3>{labels.summary.keyFindings}</h3>
+          <p dir="auto">{findings[0] || labels.noKeyInsight}</p>
+          <dl>
+            <div><dt>{labels.summary.avgUnderstanding}</dt><dd>{summary.averageUnderstandingScore}/100</dd></div>
+            <div><dt>{labels.summary.avgApplication}</dt><dd>{summary.averageApplicationScore}/100</dd></div>
+          </dl>
+        </section>
+        <ExplanationComparison report={report} expanded={section === 'comparison'} findings={findings.slice(1)} />
       </div>
-
+      <details className="report-fold" id="learners" open={section === 'learners'}>
+        <summary><UsersRound aria-hidden="true" /><span>{labels.learnerQuestion}</span></summary>
+        <LearnerAnalysis report={report} initialLearnerId={learnerId} />
+      </details>
+      <section className="report-next" id="recommendations">
+        <h2><Lightbulb aria-hidden="true" />{labels.recommendations.heading}</h2>
+        <Recommendations report={report} />
+      </section>
       <SimulationCaveatBanner caveat={report.scientificCaveat} />
-
-      {children}
     </div>
   );
 }

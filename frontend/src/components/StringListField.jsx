@@ -13,6 +13,8 @@ export function StringListField({
   error,
   hint,
   minItems = 0,
+  multiline = false,
+  className = '',
 }) {
   function handleItemChange(index, nextValue) {
     const next = [...items];
@@ -33,7 +35,7 @@ export function StringListField({
   const hintId = `${idPrefix}-hint`;
 
   return (
-    <fieldset className="space-y-2.5" disabled={disabled}>
+    <fieldset className={`space-y-2.5 ${className}`} disabled={disabled}>
       <div className="flex items-center justify-between gap-2">
         <legend className="text-sm font-medium text-[#142326]">
           {label}
@@ -65,23 +67,43 @@ export function StringListField({
         <div className="space-y-2">
           {items.map((item, index) => (
             <div key={`${idPrefix}-${index}`} className="flex items-center gap-2">
-              <input
-                id={`${idPrefix}-${index}`}
-                type="text"
-                value={item}
-                onChange={(e) => handleItemChange(index, e.target.value)}
-                placeholder={itemPlaceholder}
-                aria-label={`${label} ${index + 1}`}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? errorId : hint ? hintId : undefined}
-                className={[
-                  'block w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-[#142326] transition-colors',
-                  'placeholder:text-[#5f7174] disabled:cursor-not-allowed disabled:bg-[#eeece4]',
-                  error
-                    ? 'border-[#b3322c] focus:border-[#b3322c]'
-                    : 'border-[#c9c4b8] hover:border-[#8f8a7d] focus:border-[#0d5c57]',
-                ].join(' ')}
-              />
+              {multiline ? (
+                <textarea
+                  id={`${idPrefix}-${index}`}
+                  rows={3}
+                  value={item}
+                  onChange={(e) => handleItemChange(index, e.target.value)}
+                  placeholder={itemPlaceholder}
+                  aria-label={`${label} ${index + 1}`}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? errorId : hint ? hintId : undefined}
+                  className={[
+                    'block w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-[#142326] transition-colors',
+                    'placeholder:text-[#5f7174] disabled:cursor-not-allowed disabled:bg-[#eeece4]',
+                    error
+                      ? 'border-[#b3322c] focus:border-[#b3322c]'
+                      : 'border-[#c9c4b8] hover:border-[#8f8a7d] focus:border-[#0d5c57]',
+                  ].join(' ')}
+                />
+              ) : (
+                <input
+                  id={`${idPrefix}-${index}`}
+                  type="text"
+                  value={item}
+                  onChange={(e) => handleItemChange(index, e.target.value)}
+                  placeholder={itemPlaceholder}
+                  aria-label={`${label} ${index + 1}`}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? errorId : hint ? hintId : undefined}
+                  className={[
+                    'block w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-[#142326] transition-colors',
+                    'placeholder:text-[#5f7174] disabled:cursor-not-allowed disabled:bg-[#eeece4]',
+                    error
+                      ? 'border-[#b3322c] focus:border-[#b3322c]'
+                      : 'border-[#c9c4b8] hover:border-[#8f8a7d] focus:border-[#0d5c57]',
+                  ].join(' ')}
+                />
+              )}
 
               {items.length > minItems ? (
                 <button

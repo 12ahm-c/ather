@@ -4,9 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LocaleProvider } from '../i18n/LocaleContext.jsx';
 import { ResultsDashboardPage } from '../pages/ResultsDashboardPage.jsx';
-import { ExplanationComparisonPage } from '../pages/ExplanationComparisonPage.jsx';
-import { LearnerAnalysisPage } from '../pages/LearnerAnalysisPage.jsx';
-import { RecommendationsPage } from '../pages/RecommendationsPage.jsx';
 import { reportsApi } from '../api/reports.api.js';
 import { aiApi } from '../api/ai.api.js';
 import { explanationsApi } from '../api/explanations.api.js';
@@ -186,9 +183,9 @@ function renderReportRoute(initialPath, locale = 'en') {
       <MemoryRouter initialEntries={[initialPath]}>
         <Routes>
           <Route path="/runs/:runId/results" element={<ResultsDashboardPage />} />
-          <Route path="/runs/:runId/comparison" element={<ExplanationComparisonPage />} />
-          <Route path="/runs/:runId/learners/:learnerId" element={<LearnerAnalysisPage />} />
-          <Route path="/runs/:runId/recommendations" element={<RecommendationsPage />} />
+          <Route path="/runs/:runId/comparison" element={<ResultsDashboardPage section="comparison" />} />
+          <Route path="/runs/:runId/learners/:learnerId" element={<ResultsDashboardPage section="learners" />} />
+          <Route path="/runs/:runId/recommendations" element={<ResultsDashboardPage section="recommendations" />} />
         </Routes>
       </MemoryRouter>
     </LocaleProvider>
@@ -210,7 +207,12 @@ describe('Phase 6 Frontend — Results Dashboard, Comparison, Learner Analysis &
     expect(
       screen.getByText('Analogy Explanation outperformed Formal Law on transfer items.')
     ).toBeInTheDocument();
-    expect(screen.getByRole('table')).toBeInTheDocument();
+    const chart = screen.getByRole('table', { name: 'Explanation comparison table' });
+    expect(chart).toHaveTextContent('84%');
+    await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Metric' }), 'transferScore');
+    expect(chart).toHaveTextContent('79%');
+    expect(chart).toHaveTextContent('63%');
+    expect(reportsApi.getReport).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/Scientific caveat/i)).toBeInTheDocument();
   });
 
@@ -239,7 +241,7 @@ describe('Phase 6 Frontend — Results Dashboard, Comparison, Learner Analysis &
     expect(await screen.findByText('Detailed analysis by explanation')).toBeInTheDocument();
     expect(screen.getByText('Real-world car-wheel analogy clarified speed change.')).toBeInTheDocument();
 
-    // Navigate to Learner Analysis tab and switch to Learner Beta
+    // Reveal learner evidence without loading another page.
     await user.click(screen.getByRole('link', { name: 'Learner analysis' }));
     expect(
       await screen.findByText(
@@ -248,6 +250,7 @@ describe('Phase 6 Frontend — Results Dashboard, Comparison, Learner Analysis &
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Synthetic Learner Beta' }));
+    expect(reportsApi.getReport).toHaveBeenCalledTimes(1);
     expect(
       await screen.findByText(/Beta strongly responded to concrete analogies before abstract formulas/i)
     ).toBeInTheDocument();

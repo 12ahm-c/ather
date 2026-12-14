@@ -22,9 +22,6 @@ function buildTeacherPayload(overrides = {}) {
     fullName: 'Dr. Layla Mansour',
     email: 'layla.mansour@example.test',
     password: 'StrongPassword123!',
-    subject: 'Physics',
-    specialization: 'Secondary Science Education',
-    educationLevel: 'High School',
     ...overrides,
   };
 }
@@ -174,9 +171,6 @@ describe('Phase 1 — Authentication & Password Hashing (P1-TEST-01, P1-TEST-02)
     expect(res.body.data.user).toMatchObject({
       fullName: payload.fullName,
       email: 'layla.mansour@example.test',
-      subject: payload.subject,
-      specialization: payload.specialization,
-      educationLevel: payload.educationLevel,
     });
     expect(res.body.data.user.passwordHash).toBeUndefined();
     expect(res.body.data.user.password).toBeUndefined();
@@ -203,7 +197,6 @@ describe('Phase 1 — Authentication & Password Hashing (P1-TEST-01, P1-TEST-02)
     expect(res.body.error.fields).toHaveProperty('fullName');
     expect(res.body.error.fields).toHaveProperty('email');
     expect(res.body.error.fields).toHaveProperty('password');
-    expect(res.body.error.fields).toHaveProperty('subject');
     expect(res.body.error.fields).toHaveProperty('extraField');
   });
 
