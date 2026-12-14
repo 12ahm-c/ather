@@ -1,6 +1,10 @@
 import { loadConfig } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { createLogger } from './infrastructure/logging/logger.js';
+import {
+  buildRunProcessingRuntime,
+  createRunWorkerLoop,
+} from './infrastructure/jobs/run-worker.js';
 import { createApp } from './app.js';
 
 async function startServer() {
@@ -8,7 +12,20 @@ async function startServer() {
   const logger = createLogger();
 
   await connectDatabase(config.mongodbUri, logger);
-  const app = createApp({ config, logger });
+
+  let aiProvider;
+  let workerLoop = null;
+  if (config.worker.inlineEnabled) {
+    const runtime = buildRunProcessingRuntime({ config, logger });
+    aiProvider = runtime.aiProvider;
+    workerLoop = createRunWorkerLoop({
+      runOrchestrator: runtime.runOrchestrator,
+      config,
+      logger,
+    });
+  }
+
+  const app = createApp({ config, logger, aiProvider });
 
   const host = '0.0.0.0';
   const server = app.listen(config.port, host, () => {
@@ -16,15 +33,25 @@ async function startServer() {
       nodeEnv: config.nodeEnv,
       host,
       port: config.port,
+      inlineWorker: Boolean(workerLoop),
     });
+    workerLoop?.start();
   });
 
+  let shuttingDown = false;
   const shutdown = async (signal) => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
     logger.info('server.shutting_down', { signal });
-    server.close(async () => {
-      await disconnectDatabase(logger);
-      process.exit(0);
-    });
+    const closeServer = new Promise((resolve) => server.close(resolve));
+    await Promise.all([
+      closeServer,
+      workerLoop ? workerLoop.stop() : Promise.resolve(),
+    ]);
+    await disconnectDatabase(logger);
+    process.exit(0);
   };
 
   process.on('SIGINT', () => shutdown('SIGINT'));

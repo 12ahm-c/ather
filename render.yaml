@@ -1,4 +1,4 @@
-# Render Blueprint for Ather Backend (Express API Web Service + Background Run Worker)
+# Render Blueprint for Ather Backend (Free-tier compatible single Web Service with inline worker)
 # Docs: https://render.com/docs/blueprint-spec
 
 envVarGroups:
@@ -19,6 +19,7 @@ services:
   - type: web
     name: ather-api
     runtime: node
+    plan: free
     rootDir: backend
     buildCommand: npm ci --omit=dev
     startCommand: npm start
@@ -27,16 +28,18 @@ services:
       - fromGroup: ather-shared-env
       - key: TRUST_PROXY
         value: "true"
+      - key: ENABLE_INLINE_WORKER
+        value: "true"
       - key: FRONTEND_ORIGIN
         sync: false
 
-  # Background Worker is required in production because backend/src/server.js
-  # runs with enableInlineWorker=false and ExperimentRuns are processed by worker.js.
-  - type: worker
-    name: ather-worker
-    runtime: node
-    rootDir: backend
-    buildCommand: npm ci --omit=dev
-    startCommand: npm run worker
-    envVars:
-      - fromGroup: ather-shared-env
+  # Optional dedicated Background Worker for paid Render plans:
+  # Set ENABLE_INLINE_WORKER="false" on ather-api above and uncomment this service.
+  # - type: worker
+  #   name: ather-worker
+  #   runtime: node
+  #   rootDir: backend
+  #   buildCommand: npm ci --omit=dev
+  #   startCommand: npm run worker
+  #   envVars:
+  #     - fromGroup: ather-shared-env

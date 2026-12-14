@@ -43,6 +43,7 @@ const envSchema = z.object({
   RUN_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(2),
   RUN_WORKER_POLL_MS: z.coerce.number().int().min(100).max(60000).default(2000),
   RUN_WORKER_LEASE_MS: z.coerce.number().int().min(5000).max(600000).default(120000),
+  ENABLE_INLINE_WORKER: z.string().optional().default('true'),
 });
 
 export function loadConfig(source = process.env, { requireDb = true } = {}) {
@@ -107,6 +108,9 @@ export function loadConfig(source = process.env, { requireDb = true } = {}) {
         ? Number(rawTrustProxy)
         : false;
 
+  const rawInlineWorker = (data.ENABLE_INLINE_WORKER ?? 'true').trim().toLowerCase();
+  const inlineWorker = !['false', '0', 'no'].includes(rawInlineWorker);
+
   return Object.freeze({
     nodeEnv: data.NODE_ENV,
     port: data.PORT,
@@ -152,6 +156,7 @@ export function loadConfig(source = process.env, { requireDb = true } = {}) {
       maxOutputTokens: data.GROK_MAX_OUTPUT_TOKENS,
     }),
     worker: Object.freeze({
+      inlineEnabled: inlineWorker,
       concurrency: data.RUN_WORKER_CONCURRENCY,
       pollMs: data.RUN_WORKER_POLL_MS,
       leaseMs: data.RUN_WORKER_LEASE_MS,

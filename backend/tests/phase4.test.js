@@ -243,6 +243,17 @@ describe('Phase 4 Backend — AI Provider Adapter, Env Guardrails & Redaction (P
     );
     expect(valid.ai.mode).toBe('grok');
     expect(valid.ai.grokModel).toBe('grok-3-mini');
+    expect(valid.worker.inlineEnabled).toBe(true);
+
+    const separateWorkerConfig = loadConfig(
+      {
+        NODE_ENV: 'test',
+        AI_PROVIDER_MODE: 'mock',
+        ENABLE_INLINE_WORKER: 'false',
+      },
+      { requireDb: false }
+    );
+    expect(separateWorkerConfig.worker.inlineEnabled).toBe(false);
   });
 
   it('handles Grok success, timeout (504), rate-limit (429), unavailable (503), malformed JSON, schema-invalid (502), size bounds & log redaction', async () => {
