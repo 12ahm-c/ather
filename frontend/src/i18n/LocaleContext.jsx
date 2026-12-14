@@ -17,7 +17,7 @@ export function LocaleProvider({ children, initialLocale }) {
     } catch {
       // Ignore storage failures
     }
-    return 'ar';
+    return 'en';
   });
 
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
